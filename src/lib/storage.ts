@@ -91,3 +91,23 @@ export async function saveBadgeFields(hidden: string[]) {
   if (local) await local.set({ [badgeKey]: hidden });
   else localStorage.setItem(badgeKey, JSON.stringify(hidden));
 }
+
+export async function setAutoBadges(enabled: boolean) {
+  if (!local) throw Error("Extension required");
+  await local.set({ autoBadges: enabled });
+}
+export function watchAutoBadges(change: (enabled: boolean) => void) {
+  if (!local) return;
+  let alive = true;
+  const listener = (updates: Record<string, chrome.storage.StorageChange>) => {
+    if (updates.autoBadges) change(updates.autoBadges.newValue === true);
+  };
+  local.onChanged.addListener(listener);
+  void local.get("autoBadges").then((v) => {
+    if (alive) change(v.autoBadges === true);
+  });
+  return () => {
+    alive = false;
+    local.onChanged.removeListener(listener);
+  };
+}

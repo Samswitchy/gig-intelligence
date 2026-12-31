@@ -1,6 +1,8 @@
 import { useEffect, useState, useRef } from "react";
 import {
   loadBadgeFields,
+  setAutoBadges,
+  watchAutoBadges,
   saveBadgeFields,
   type Controls,
 } from "../../lib/storage";
@@ -36,6 +38,26 @@ export function Context({
   current,
   select,
 }: Controls & { current?: Session; select: (id: string) => void }) {
+  const [auto, setAuto] = useState(false);
+  useEffect(() => watchAutoBadges(setAuto), []);
+  async function switchAuto() {
+    try {
+      if (!auto && !connected) {
+        if (!(await chrome.permissions.request(access)))
+          return say("Fiverr access is needed for automatic badges.");
+        connect(true);
+      }
+      stop();
+      await setAutoBadges(!auto);
+      say(
+        auto
+          ? "Automatic badges disabled."
+          : "Automatic badges enabled. Only recognizable visible fields appear.",
+      );
+    } catch {
+      say("Use the installed extension and allow Fiverr site access.");
+    }
+  }
   const [connected, connect] = useState(false);
   const [hidden, hide] = useState<Field[]>([]);
   const activeTab = useRef<number | null>(null);
@@ -87,6 +109,7 @@ export function Context({
       if (connected) {
         stop();
         set(undefined);
+        if (auto) await setAutoBadges(false);
         await chrome.permissions.remove(access);
         connect(await chrome.permissions.contains(access));
         say("Fiverr connection disabled.");
@@ -272,6 +295,20 @@ export function Context({
           ? "Connected · Public URLs update while this view is open."
           : "Optional access keeps this panel connected across Fiverr tabs."}
       </p>
+      <label className="flex items-center justify-between gap-2">
+        <b>Automatic search badges</b>
+        <input
+          type="checkbox"
+          role="switch"
+          checked={auto}
+          onChange={() => void switchAuto()}
+        />
+      </label>
+      <p>
+        Show visible tags, ratings, order queues and seller countries as you
+        scroll. No saving or individual reviews required. Use only where
+        permitted.
+      </p>
       <button className="primary" onClick={() => void review(true)}>
         Review active tab
       </button>
@@ -361,12 +398,14 @@ export function Context({
               </small>
             </div>
           )}
-          {(current || item) && preview.tab !== null && (
-            <button className="link" onClick={toggle}>
-              {visible ? "Disable Quick View" : "Show Quick View"} ·{" "}
-              {item ? "Preview" : current?.keyword}
-            </button>
-          )}
+          {(!auto || preview.page.kind !== "Search") &&
+            (current || item) &&
+            preview.tab !== null && (
+              <button className="link" onClick={toggle}>
+                {visible ? "Disable Quick View" : "Show Quick View"} ·{" "}
+                {item ? "Preview" : current?.keyword}
+              </button>
+            )}
           {item && current?.context?.url === preview.page.url && (
             <button
               className="link"
