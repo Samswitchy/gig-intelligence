@@ -2,7 +2,7 @@
 
 A React and TypeScript Chrome side panel for researching keywords with reviewed observations or authorized imports, comparing service prices, drafting gigs and tracking daily performance. No account, network integration, scraping, or private API is involved.
 
-## 0.4.1 data safety
+## 0.4.5 data safety
 
 Close earlier panels before upgrading. The extension migrates valid legacy data on first use. Wait for autosave to complete before closing the optimizer. Use Settings to export a private JSON backup and to restore it after confirmation. A failed load offers raw recovery. Never commit personal exports.
 
@@ -121,3 +121,21 @@ Only supported visible English labels and recognizable rating elements on public
 Automatic search badges now group recognized details directly below a detected starting price where possible. A number in parentheses next to a rating is the displayed review count. A dollar amount retains the currency symbol as shown. Tags, queue counts, favorites and seller country are often absent from search cards. Badge settings control visibility and do not grant access to missing data.
 
 For authorized research, turn on **Include saved gig details** under Automatic search badges. The latest observation in a Fiverr session with a matching public gig URL can fill those four missing fields. The Saved marker shows the observation date when known. Visible fields take precedence. Turn it off to return to card-only display. No automatic opening of other pages or requests to hidden endpoints.
+
+## Unified marketplace research · 0.4.5
+
+Automatic badges and Review active tab use a shared visible-card reader. Automatic display saves nothing. Highlight a permitted title, review the preview and confirm to save. Use Add listing for another card on the same search. Check Research freshness and Known metrics on Dashboard or in Research Workspace. Review Competitors for prices and scoped counts and Keywords for observed tag frequency. Currency symbols are preserved and ambiguous dollars never enter USD statistics. Back up before upgrading. See [implementation report](docs/REPORT.md).
+
+### Missing seller details on search cards
+
+A heart icon alone gives no total. Favorites means saves. Reviews, completed orders and active queues are separate measures. Online or Offline requires explicit visible status text. Saved status is historical and never fills live search status.
+
+For a permitted public gig, use **Review active tab** on the gig page and confirm the preview. Recognized visible seller location, collection count and queued orders can then appear on a matching search card.
+
+To cover multiple listings at once, enable **Automatic search badges** and **Include saved gig details**, expand **Import authorized gig details** and download the CSV header. Use an authorized source with one row per gig and the exact columns below.
+
+```csv
+url,observedAt,country,queue,favorites,sellerQueue
+```
+
+Use public Fiverr gig URLs and UTC timestamps like 2025-01-01T12:00:00Z. Leave unknown metrics blank. Use whole numbers for counts. Only fill sellerQueue for an explicitly reported seller-wide total. Review the preview and confirm to save a separate local research session. Files are limited to 500 rows and 500 KB. Matching uses the exact gig path without query parameters. Visible card values take precedence. Each missing field uses its most recent saved evidence and shows the date, provider and confidence. Saved counts may be stale.

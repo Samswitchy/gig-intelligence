@@ -53,6 +53,14 @@ export function Indicators({
             : "dates unknown"}
         </div>
       </section>
+      <section className="card row">
+        <h2>Research freshness</h2>
+        <p>
+          {data.freshness.recent}/{data.n} observed in the past 30 days ·{" "}
+          {data.freshness.older} older · {data.freshness.unknown} missing or
+          future dates
+        </p>
+      </section>
       <details className="card row" open>
         <summary>Known metrics · {data.n} listings</summary>
         {Object.entries(data.coverage).map(([label, n]) => (

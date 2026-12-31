@@ -49,3 +49,7 @@ Use a fresh profile and extract the Chrome preview artifact. Verify denied acces
 ## 0.4.3 search display
 
 After building, run python tests/auto_badges.py alongside tests/browser.py. The synthetic test simulates Chrome APIs. In native Chrome verify opt-in on an existing search, a new search with the panel closed, scrolling, navigation, disabling and permission revocation. Check that no new research records appear and no extra network requests originate from the extension.
+
+## Windows Chrome · 0.4.5
+
+Run npm.cmd ci, npm.cmd run typecheck and npm.cmd run package. Run python tests/browser.py and python tests/auto_badges.py with Playwright installed. In a clean Chrome profile load the extracted build at chrome://extensions. Confirm demo is off. Grant optional access on a permitted search. Compare the same card in automatic and review modes, including a bare dollar price, explicit currency, a zero count and missing fields. Confirm once and try the same listing again. Check freshness, price coverage, tag frequency, competitor details and source URLs after export and restore. Verify dynamically replaced cards have one badge group, no overlays on ambiguous cards and cleanup on disabling. Check the extension console and network panel.

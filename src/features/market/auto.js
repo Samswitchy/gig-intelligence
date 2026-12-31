@@ -1,3 +1,4 @@
+import { inspectVisible, normalizeCard, parsePrice } from "./reader.ts";
 // A display-only overlay. Keep all page text in the isolated world of this tab.
 (() => {
   const onSearch = () =>
@@ -33,108 +34,66 @@
     }
     schedule();
   }
-  function values(card, path) {
-    let anchor;
-
-    const result = new Map();
-    const add = (key, value) => {
-      if (
-        hidden.includes(key === "reviews" ? "ratings" : key) ||
-        !value ||
-        value.length > 150
-      )
-        return;
-      if (result.has(key) && result.get(key) !== value) result.set(key, null);
-      else result.set(key, value);
-    };
-    const read = (e) => e?.innerText?.replace(/\s+/g, " ").trim() ?? "";
-    for (const e of card.querySelectorAll(
-      "a,span,small,p,b,strong,div,h3,h4,[data-testid]",
-    )) {
-      if (!visible(e) || e.closest("button") || e.childElementCount > 5)
-        continue;
-      const t = read(e);
-      if (!t || t.length > 200) continue;
-      const price = t.match(/^from\s*((?:US|CA|AU)?[$€£₹]\s*[\d,.]+)$/i);
-      if (price) {
-        add("price", "From " + price[1]);
-        anchor = e.closest('a,[role="link"]') ?? e;
-      }
-      if (
-        /^(?:level [12]|top rated(?: seller)?|vetted pro|new seller)$/i.test(t)
-      )
-        add("level", t);
-      if (
-        e.matches(
-          '.seller-name,[data-testid="seller-name"],.seller-info .username',
-        )
-      )
-        add("name", t);
-      if (
-        e.matches("a[href]") &&
-        e.origin === location.origin &&
-        e.pathname.replace(/\/$/, "") === "/" + path.split("/")[1] &&
-        t.length <= 60
-      )
-        add("name", t);
-      const rating = t.match(
-        /^(?:(?:listing |seller )?rating:?\s*|★\s*)?([0-4](?:\.\d+)?|5(?:\.0+)?)(?:\s*\(([\d,.]+[kKmM]?\+?)\))?$/i,
-      );
-      if (
-        rating &&
-        (rating[2] ||
-          /rating|★/i.test(t) ||
-          e.matches('[data-testid="gig-rating"],.rating-score,.rating-value'))
-      ) {
-        add("ratings", (/seller/i.test(t) ? "Seller " : "") + "★ " + rating[1]);
-        const count =
-          rating[2] ??
-          read(
-            e.nextElementSibling && visible(e.nextElementSibling)
-              ? e.nextElementSibling
-              : null,
-          ).match(/^\(([\d,.]+[kKmM]?\+?)\)$/)?.[1];
-        if (count) add("reviews", count + " reviews");
-      }
-      const favorites = t.match(/^([\d,]+) favorites?$/i);
-      if (favorites) add("favorites", favorites[1] + " favorites");
-      const queue = t.match(/^(\d+) orders? in queue$/i);
-      if (queue) add("queue", "In queue " + queue[1]);
-      const country = t.match(/^seller country:\s+(.+)$/i);
-      if (country) add("country", country[1]);
-      const tags = t.match(/^gig tags:\s+(.+)$/i);
-      if (tags) add("tags", tags[1]);
-    }
-    const chips = (tags) =>
-      tags
-        .map((s) => s.trim())
-        .filter(Boolean)
-        .map((t) => "#" + t);
-    const parts = [...result].flatMap(([key, v]) =>
-      !v ? [] : key === "tags" ? chips(v.split(",")) : [v],
+  function values(card, gig, path) {
+    const anchor = Array.from(
+      card.querySelectorAll("a,span,p,div,strong"),
+    ).find(
+      (e) => visible(e) && parsePrice(e.innerText.trim().replace(/\s+/g, " ")),
     );
-    const record = saved.get(path);
-    const extra = [];
-    if (record) {
-      for (const key of ["tags", "queue", "country", "favorites"]) {
-        if (hidden.includes(key) || result.has(key) || record[key] == null)
-          continue;
-        if (key === "tags") extra.push(...chips(record.tags));
-        else
-          extra.push(
-            key === "queue"
-              ? "In queue " + record.queue
-              : key === "favorites"
-                ? record.favorites + " favorites"
-                : record.country,
-          );
-      }
+    const chips = (tags) => tags.map((t) => "#" + t);
+    const parts = [];
+    const result = new Map();
+    function field(key, value) {
+      if (value == null || hidden.includes(key)) return;
+      result.set(key, value);
+      parts.push(...(Array.isArray(value) ? chips(value) : [value]));
     }
-    if (extra.length) parts.push("Saved · " + record.date, ...extra);
+    field("name", gig.seller.name);
+    field("level", gig.seller.level);
+    field("price", gig.startingPrice?.label);
+    if (gig.rating !== null)
+      field("ratings", gig.ratingScope + " ★ " + gig.rating);
+    if (gig.reviews !== null)
+      field("ratings", gig.reviews + " reviews (" + gig.reviewScope + ")");
+    if (gig.queue !== null) field("queue", "In queue " + gig.queue);
+    if (gig.favorites !== null)
+      field("favorites", gig.favorites + " favorites");
+    field("country", gig.seller.country);
+    if (gig.seller.queue != null)
+      field("sellerQueue", "Seller queue " + gig.seller.queue);
+    field("status", gig.seller.status);
+    field("tags", gig.tags);
+    const record = saved.get(path);
+    const groups = new Map();
+    for (const [key, item] of Object.entries(record ?? {})) {
+      if (hidden.includes(key) || result.has(key)) continue;
+      const label =
+        "Saved · " +
+        item.date +
+        " · " +
+        item.provider +
+        " · " +
+        item.confidence;
+      const group = groups.get(label) ?? [];
+      const v = item.value;
+      if (key === "tags") group.push(...chips(v));
+      else
+        group.push(
+          key === "queue"
+            ? "In queue " + v
+            : key === "sellerQueue"
+              ? "Seller queue " + v
+              : key === "favorites"
+                ? v + " favorites"
+                : v,
+        );
+      groups.set(label, group);
+    }
+    for (const [label, group] of groups)
+      if (group.length) parts.push(label, ...group);
     return {
       parts,
-      anchor:
-        anchor && card.contains(anchor) && anchor !== card ? anchor : null,
+      anchor: anchor ? (anchor.closest('a,[role="link"]') ?? anchor) : null,
     };
   }
   function draw(card, parts, anchor) {
@@ -177,7 +136,8 @@
     if (disposed) return;
     if (!onSearch()) return stop();
     observer.disconnect();
-    const keep = new Set();
+    const keep = new Set(),
+      seen = new Set();
     for (const card of document.querySelectorAll(cards)) {
       if (
         card.matches("a,button") ||
@@ -194,16 +154,14 @@
         !visible(card)
       )
         continue;
-      const gig = Array.from(card.querySelectorAll("a[href]")).find(
-        (a) =>
-          a.origin === location.origin &&
-          /^\/[\w]+\/[\w]+(?:-[\w]+)+\/?$/.test(a.pathname),
-      );
-      if (!gig) continue;
-      const { parts, anchor } = values(card, gig.pathname.replace(/\/$/, ""));
+      const input = inspectVisible(location.href, false, card);
+      const gig = input && normalizeCard(input);
+      if (!gig || seen.has(gig.id)) continue;
+      const { parts, anchor } = values(card, gig, gig.id);
       if (parts.length) {
         draw(card, parts, anchor);
         keep.add(card);
+        seen.add(gig.id);
       }
     }
     for (const [card, { host }] of mounted)
@@ -216,7 +174,16 @@
       childList: true,
       characterData: true,
       attributes: true,
-      attributeFilter: ["href", "class", "hidden", "style", "aria-hidden"],
+      attributeFilter: [
+        "href",
+        "class",
+        "hidden",
+        "style",
+        "aria-hidden",
+        "aria-label",
+        "data-testid",
+        "inert",
+      ],
     });
   }
   function schedule() {

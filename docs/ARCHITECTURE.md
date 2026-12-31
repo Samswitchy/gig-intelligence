@@ -26,3 +26,11 @@ Context.tsx owns temporary URL review and display state. page.ts classifies supp
 The 0.4.3 service worker checks the local autoBadges preference and optional HTTPS grant before injecting public/auto.js into top-frame search pages. A per-tab guard prevents duplicate activation. A throttled mutation observer and scroll listener refresh the display. The isolated script reads only local display flags, never the research workspace. It returns no listing information. Disabling removes its nodes and listeners. The package includes the script as a separate verified asset.
 
 0.4.4 adds an optional local savedOverlay preference. The service worker validates the sender and search route and returns a reduced index of public-path matches from Fiverr sessions when both overlay options are enabled. The isolated display reconciles missing fields separately from on-card evidence. Workspace edits refresh the index. No tab text is sent to the worker. The index is never written to storage.
+
+## Shared observations in 0.4.5
+
+reader.ts contains the self-contained inspectVisible DOM reader and the pure normalizeCard function returning a Gig. Chrome serializes the reader for a single explicit review. Automatic mode calls it for one visible card at a time with a supplied element and skips result labels. The panel wraps the validated Gig in an attributed snapshot only after review. Auto mode remains display-only. The Vite build plugin creates a self-contained classic auto.js from src/features/market/auto.js and the same reader. It watches dependencies for rebuilds. No duplicate copy in public is needed.
+
+Only badge formatting differs. Automatic chips use displayed field labels and dated saved fallback. Reviewed badges use snapshot source and observation time. The dashboard and competitor panels consume saved latest records. The engine takes an optional clock value for repeatable freshness tests.
+
+metrics.ts validates local CSV batches before session creation. The background worker projects the newest known value independently for each allowed saved field per Fiverr gig path. auto.js groups these by evidence label and prefers visible values. Historical presence never populates a live status badge.

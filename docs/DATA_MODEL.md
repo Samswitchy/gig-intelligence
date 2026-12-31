@@ -38,3 +38,9 @@ Null means unobserved. An empty tag list means explicitly no tags. Zero means ob
 0.4.1 keeps workspace 4 and session 1 readable. Optional context holds canonical URL, reviewed source, ISO observation time, nullable count and unit (results, listings or freelancers). Optional nullable startingUSD records the explicitly displayed starting price. Missing legacy fields are unknown. Existing backups remain readable. Older strict clients can reject newer records, so back up before upgrading and avoid downgrades.
 
 0.4.2 extends snapshot provider values with page, adds optional nullable seller.name and optional nullable context.displayedLabel. Existing version 4 sessions load without a rewrite. Names are separate from identity. The public URL remains the page evidence reference. A captured label can coexist with a corrected count. Use a fresh backup before upgrading as older strict readers may reject these additions.
+
+## 0.4.5 additive fields
+
+Session version 1 and workspace version 4 continue to accept prior records. Optional source.pageUrl holds a cleaned search or gig URL. source.reference retains the listing URL. An optional nullable gig.startingPrice contains the original normalized label, numeric amount and nullable currency. Validation re-parses the label and checks agreement with startingUSD. Bare dollar and pound symbols retain their amounts with unknown currency. US$, CA$, AU$, € and ₹ and explicit USD, CAD, AUD, EUR, GBP and INR codes are recognized for English numeric formats. No conversion or retroactive inference. Older strict readers may reject backups containing new fields.
+
+Optional nullable seller.queue holds an explicitly reported seller-wide active count. gig.queue remains listing-specific. seller.status stores an observed Online or Offline label. Existing sessions can omit both seller fields. CSV imports become low-confidence imported snapshots with separate observation and recording times. Unknown counts remain null.

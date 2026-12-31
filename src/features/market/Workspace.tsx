@@ -2,7 +2,13 @@ import { useState, useMemo, useEffect } from "react";
 import type { Controls } from "../../lib/storage";
 import { authorized, tiers } from "./provider";
 import { session, serialize, type Session, type Snapshot } from "./model";
-import { normalize, analyzeMarket, gaps, equivalent } from "./engine";
+import {
+  duplicateObservation,
+  normalize,
+  analyzeMarket,
+  gaps,
+  equivalent,
+} from "./engine";
 import { Indicators, value } from "./Indicators";
 import { Capture } from "./Capture";
 
@@ -42,7 +48,10 @@ function Observation({
         {match ? value(match.price, " USD") : "No matching terms"} · {tier}
       </b>
       <p>
-        Starting USD {g.startingUSD ?? "unknown"} · Favorites{" "}
+        {g.startingPrice?.label ??
+          "Starting USD " + (g.startingUSD ?? "unknown")}{" "}
+        · Seller queue {g.seller.queue ?? "unknown"}{" "}
+        {g.seller.status && " · Observed " + g.seller.status} · Favorites{" "}
         {g.favorites ?? "unknown"} · Queue {g.queue ?? "unknown"}
       </p>
       <p>
@@ -60,6 +69,7 @@ function Observation({
       <small>
         {s.kind} via {item.provider} · {s.confidence} confidence ·{" "}
         {s.reference ?? "No reference"}
+        {s.pageUrl && <> · Reviewed on {s.pageUrl}</>}
         <br />
         Observed {s.observedAt ?? "unknown"} · Recorded {s.recordedAt}
       </small>
@@ -130,6 +140,7 @@ function Sample({ current, data, update }: Controls & { current: Session }) {
             : y - x;
     });
   const append = (entry: Snapshot) => {
+    if (duplicateObservation(current.observations, entry)) return false;
     const next = session.parse({
       ...current,
       observations: [...current.observations, entry],
@@ -137,6 +148,7 @@ function Sample({ current, data, update }: Controls & { current: Session }) {
     update({
       sessions: data.sessions.map((s) => (s.id === next.id ? next : s)),
     });
+    return true;
   };
   return (
     <>

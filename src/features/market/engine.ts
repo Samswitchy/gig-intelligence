@@ -47,7 +47,7 @@ export function equivalent(gig: Gig, scope: string, tier: string) {
   return matches.length === 1 ? matches[0] : null;
 }
 const fraction = (n: number, d: number) => (d ? n / d : null);
-export function analyzeMarket(s: Session, tier: string) {
+export function analyzeMarket(s: Session, tier: string, now = Date.now()) {
   const rows = latest(s.observations);
   const gigs = rows.map((o) => o.gig);
   const sellers = gigs.flatMap((g) =>
@@ -91,7 +91,14 @@ export function analyzeMarket(s: Session, tier: string) {
   const dates = rows
     .flatMap((o) => (o.source.observedAt ? [o.source.observedAt] : []))
     .sort((a, b) => Date.parse(a) - Date.parse(b));
+  const ages = dates.map((date) => now - Date.parse(date));
+  const recent = ages.filter((age) => age >= 0 && age <= 30 * 86400000).length;
   return {
+    freshness: {
+      recent,
+      older: ages.filter((age) => age > 30 * 86400000).length,
+      unknown: gigs.length - ages.filter((age) => age >= 0).length,
+    },
     rows,
     n: gigs.length,
     sellerCount: sellers.length ? sellerCount : null,
@@ -99,6 +106,18 @@ export function analyzeMarket(s: Session, tier: string) {
     coverage: {
       "Seller ID": sellers.length,
       Tags: known.length,
+      "Displayed starting price": gigs.filter(
+        (g) => g.startingPrice || g.startingUSD != null,
+      ).length,
+      "Confirmed USD start": gigs.filter((g) => g.startingUSD != null).length,
+      "Seller queue": gigs.filter((g) => g.seller.queue != null).length,
+      "Seller country": gigs.filter((g) => g.seller.country).length,
+      "Seller reviews": gigs.filter(
+        (g) => g.reviews !== null && g.reviewScope === "seller",
+      ).length,
+      "Unscoped reviews": gigs.filter(
+        (g) => g.reviews !== null && g.reviewScope === "unknown",
+      ).length,
       "Scoped price": prices.length,
       "Visible queue": queues.length,
       "Listing reviews": reviews.length,
@@ -177,4 +196,18 @@ export function evidence(data: ReturnType<typeof analyzeMarket>) {
     prices,
     quartiles: [0.25, 0.5, 0.75].map((q) => percentile(prices, q)),
   };
+}
+
+export function duplicateObservation(entries: Snapshot[], item: Snapshot) {
+  return entries.some(
+    (old) =>
+      gigIdentity(old.gig) === gigIdentity(item.gig) &&
+      JSON.stringify(old.gig) === JSON.stringify(item.gig) &&
+      old.source.observedAt === item.source.observedAt &&
+      old.source.reference === item.source.reference &&
+      old.source.pageUrl === item.source.pageUrl &&
+      old.source.kind === item.source.kind &&
+      old.source.confidence === item.source.confidence &&
+      old.provider === item.provider,
+  );
 }

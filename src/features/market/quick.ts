@@ -5,6 +5,8 @@ export const options = {
   ratings: "Ratings and reviews",
   queue: "Visible orders in queue",
   favorites: "Favorites",
+  sellerQueue: "Seller-wide queue",
+  status: "Seller online status",
   country: "Seller country",
   price: "Starting price",
   level: "Seller level",
@@ -30,8 +32,16 @@ export function badges(
     !hidden.includes("ratings") && g.rating != null
       ? g.ratingScope + " rating " + g.rating
       : null,
-    !hidden.includes("price") && g.startingUSD != null
-      ? "From US$" + g.startingUSD
+    !hidden.includes("price") && g.startingPrice
+      ? g.startingPrice.label
+      : !hidden.includes("price") && g.startingUSD != null
+        ? "From US$" + g.startingUSD
+        : null,
+    !hidden.includes("sellerQueue") && g.seller.queue != null
+      ? "Seller queue " + g.seller.queue
+      : null,
+    !hidden.includes("status") && g.seller.status
+      ? "Observed " + g.seller.status
       : null,
     !hidden.includes("country") && g.seller.country,
   ].filter((v): v is string => typeof v === "string" && !!v);
@@ -107,7 +117,22 @@ export function renderQuick(
         const card = a.closest(
           'article,[data-testid="gig-card"],.gig-card-layout,.gig-card',
         );
-        if (card && a.origin === location.origin)
+        if (
+          card &&
+          !card.querySelector(
+            'article,[data-testid="gig-card"],.gig-card-layout,.gig-card',
+          ) &&
+          new Set(
+            Array.from(card.querySelectorAll<HTMLAnchorElement>("a[href]"))
+              .filter(
+                (link) =>
+                  link.origin === location.origin &&
+                  /^\/[\w]+\/[\w]+(?:-[\w]+)+\/?$/.test(link.pathname),
+              )
+              .map((link) => link.pathname.replace(/\/$/, "")),
+          ).size === 1 &&
+          a.origin === location.origin
+        )
           display(card, a.pathname.replace(/\/$/, ""), seen);
       }
     }

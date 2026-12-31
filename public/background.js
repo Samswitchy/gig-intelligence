@@ -54,22 +54,32 @@ chrome.runtime.onMessage.addListener((message, sender, reply) => {
     const latest = new Map();
     for (const session of workspace?.sessions ?? []) {
       if (session.market.trim().toLowerCase() !== "fiverr") continue;
-      for (const { gig, source } of session.observations) {
+      for (const { gig, source, provider } of session.observations) {
         if (!gig.url || !["observed", "imported"].includes(source.kind))
           continue;
         const url = new URL(gig.url);
         if (!/^https:\/\/(www\.)?fiverr\.com$/.test(url.origin)) continue;
         const path = url.pathname.replace(/\/$/, "");
         const time = Date.parse(source.observedAt ?? source.recordedAt);
-        if ((latest.get(path)?.time ?? -Infinity) >= time) continue;
-        latest.set(path, {
-          time,
-          date: source.observedAt?.slice(0, 10) ?? "undated",
+        const fields = latest.get(path) ?? {};
+        for (const [key, value] of Object.entries({
           tags: gig.tags,
           country: gig.seller.country,
           queue: gig.queue,
+          sellerQueue: gig.seller.queue,
           favorites: gig.favorites,
-        });
+        })) {
+          if (value == null || (fields[key]?.time ?? -Infinity) >= time)
+            continue;
+          fields[key] = {
+            value,
+            time,
+            provider: provider ?? source.kind,
+            confidence: source.confidence ?? "unknown",
+            date: source.observedAt?.slice(0, 10) ?? "undated",
+          };
+        }
+        latest.set(path, fields);
       }
     }
     return [...latest];

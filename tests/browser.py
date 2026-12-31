@@ -188,6 +188,11 @@ with sync_playwright() as pw:
     payload=render()
     assert payload["title"]=="Custom icon" and "0 orders in queue" in payload["lines"]
     assert "100 favorites" not in payload["lines"] and "Listing rating: 4.8" in payload["lines"]
+    fn,_=page.evaluate("payload")
+    fixture.goto("https://www.fiverr.com/studio/design-art")
+    fixture.set_content('<main><header><h1>Design art</h1></header><div class="seller-stats"><ul><li>From <strong>United Kingdom</strong></li></ul></div><span class="orders-in-queue">3 orders in queue</span><button><span class="collect-count">21</span></button><aside><span class="collect-count">67</span></aside></main>')
+    lines=fixture.evaluate("()=>("+fn+")(location.href,true).lines")
+    assert {"Seller country: United Kingdom","3 orders in queue","21 favorites"} <= set(lines) and "67 favorites" not in lines
     page.evaluate("v=>chrome.scripting.executeScript=async()=>[{result:v}]",payload)
     page.get_by_text("Connect Fiverr",exact=True).click()
     expect(page.get_by_text("Custom icon",exact=True)).to_be_visible()
