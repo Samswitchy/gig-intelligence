@@ -50,9 +50,13 @@ with sync_playwright() as pw:
     first, second = page.evaluate("chips()")
     assert "logo · 1" in page.locator("details").text_content()
     assert all(t in first for t in ["Online","12 favorites","#logo","#art","★ 4.9","In queue 0","Italy"])
+    assert "unknown" not in (first+second).lower()
     assert "Spain" not in second and "4.5" in second
     assert all(t in second for t in ["31 reviews","Level 2","Example Studio","From $30"])
     assert "Saved" not in second
+    page.evaluate("""()=>{const star=document.querySelector(".rating-score");star.textContent="5.0";star.nextElementSibling.textContent="(855)"}""")
+    page.wait_for_function("chips()[1].includes('★ 5.0') && chips()[1].includes('855 reviews') && !chips()[1].includes('unknown')")
+    page.evaluate("""()=>{const star=document.querySelector(".rating-score");star.textContent="4.5";star.nextElementSibling.textContent="(31)"}""")
     assert page.evaluate("!!document.querySelector('#price').nextElementSibling.shadowRoot")
     page.evaluate("saved=true;listeners.forEach(f=>f({savedOverlay:{newValue:true}}))")
     page.wait_for_function("chips()[1].includes('Saved · 2026-06-01')")

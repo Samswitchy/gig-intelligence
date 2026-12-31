@@ -269,7 +269,7 @@ test("badge fields preserve known zero, scope and absence", () => {
     }),
   );
   assert.equal(b.path, "/studio/design-art");
-  assert.match(b.text, /Queue 0 · seller reviews 3/);
+  assert.match(b.text, /Queue 0 · 3 reviews \(seller\)/);
   assert.doesNotMatch(b.text, /Favorites/);
   assert.equal(badges(first), null);
 });

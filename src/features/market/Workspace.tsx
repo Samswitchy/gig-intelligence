@@ -1,3 +1,4 @@
+import { scores } from "./display.ts";
 import { useState, useMemo, useEffect } from "react";
 import type { Controls } from "../../lib/storage";
 import { authorized, tiers } from "./provider";
@@ -54,13 +55,7 @@ function Observation({
         {g.seller.status && " · Observed " + g.seller.status} · Favorites{" "}
         {g.favorites ?? "unknown"} · Queue {g.queue ?? "unknown"}
       </p>
-      <p>
-        Rating ({g.ratingScope}) {g.rating ?? "unknown"} · Reviews (
-        {g.reviewScope}) {g.reviews ?? "unknown"}
-      </p>
-      {g.reviewScope !== "seller" && g.seller.reviews != null && (
-        <p>Seller reviews {g.seller.reviews}</p>
-      )}
+      {scores(g) && <p>{scores(g)}</p>}
       {Object.entries(item.inherited ?? {}).map(([k, v]) => (
         <p key={k}>
           Saved {k} · {v.provider} · {v.source.observedAt ?? "undated"} ·{" "}

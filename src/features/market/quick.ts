@@ -1,3 +1,4 @@
+import { stars, reviews } from "./display.ts";
 import type { Snapshot } from "./model.ts";
 import { marketplace } from "./page.ts";
 export const options = {
@@ -26,12 +27,8 @@ export function badges(
     hidden.includes("favorites") || g.favorites === null
       ? null
       : "Favorites " + g.favorites,
-    hidden.includes("ratings") || g.reviews === null
-      ? null
-      : g.reviewScope + " reviews " + g.reviews,
-    !hidden.includes("ratings") && g.rating != null
-      ? g.ratingScope + " rating " + g.rating
-      : null,
+    !hidden.includes("ratings") && stars(g),
+    !hidden.includes("ratings") && reviews(g),
     !hidden.includes("price") && g.startingPrice
       ? g.startingPrice.label
       : !hidden.includes("price") && g.startingUSD != null

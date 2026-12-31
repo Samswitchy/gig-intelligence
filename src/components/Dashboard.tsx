@@ -1,3 +1,4 @@
+import { scores } from "../features/market/display";
 import { keywords } from "../features/keywords/mock";
 import { competitors } from "../features/competitors/mock";
 import { analyzeMarket, evidence, equivalent } from "../features/market/engine";
@@ -135,9 +136,8 @@ export function Dashboard({
               {g.seller.name ?? g.seller.id ?? "Unknown seller"} ·{" "}
               {g.seller.level ?? "Level unknown"} · Starting{" "}
               {g.startingPrice?.label ?? value(g.startingUSD ?? null, " USD")} ·
-              Rating ({g.ratingScope}) {g.rating ?? "Unknown"} · Reviews (
-              {g.reviewScope}) {g.reviews ?? "Unknown"} · Favorites{" "}
-              {g.favorites ?? "Unknown"} · Queue {g.queue ?? "Unknown"} ·{" "}
+              {scores(g) || "—"} · Favorites {g.favorites ?? "Unknown"} · Queue{" "}
+              {g.queue ?? "Unknown"} ·{" "}
               {value(
                 equivalent(g, current.scope, "Basic")?.price ?? null,
                 " USD",

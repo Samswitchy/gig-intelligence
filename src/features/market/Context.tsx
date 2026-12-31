@@ -501,13 +501,19 @@ export function Context({
             <div className="chart space-y-2">
               <b>{item.gig.title}</b>
               <p>
-                {item.gig.seller.name ?? "Name unknown"} · @{item.gig.seller.id}{" "}
-                · {item.gig.seller.level ?? "Level unknown"} · {item.gig.url}
+                {[
+                  item.gig.seller.name,
+                  "@" + item.gig.seller.id,
+                  item.gig.seller.level,
+                  item.gig.url,
+                ]
+                  .filter(Boolean)
+                  .join(" · ")}
               </p>
               <p>{badges(item)?.text ?? "No additional metrics visible"}</p>
               <small>
-                Visible page preview · Low confidence · Missing fields are
-                unknown
+                Visible page preview · Low confidence · Only displayed values
+                are included
               </small>
             </div>
           )}

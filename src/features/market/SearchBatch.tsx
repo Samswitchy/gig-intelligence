@@ -1,15 +1,10 @@
+import { scores } from "./display.ts";
 import { useState, useEffect, useRef, useMemo } from "react";
 import { session, type Session } from "./model";
 import { marketplace } from "./page";
 import { analyzeMarket } from "./engine";
 import { inspectVisible } from "./reader";
-import {
-  previewBatch,
-  enrichCards,
-  compareRows,
-  sorts,
-  sellerReviews,
-} from "./search";
+import { previewBatch, enrichCards, compareRows, sorts } from "./search";
 import { flag } from "./flags";
 
 export function SearchBatch({
@@ -192,15 +187,12 @@ export function SearchBatch({
                   {g.seller.country
                     ? flag(g.seller.country) + " " + g.seller.country
                     : "—"}{" "}
-                  · {g.startingPrice?.label ?? "—"} · ★ {g.rating ?? "—"} (
-                  {g.ratingScope})
+                  · {g.startingPrice?.label ?? "—"}
                 </p>
+                {scores(g) && <p>{scores(g)}</p>}
                 <p>
                   Gig queue {g.queue ?? "—"} · Seller queue{" "}
-                  {g.seller.queue ?? "—"} · Favorites {g.favorites ?? "—"} ·
-                  Seller reviews {sellerReviews(g) ?? "—"} ·{" "}
-                  {g.reviewScope !== "seller" &&
-                    g.reviewScope + " reviews " + (g.reviews ?? "—")}
+                  {g.seller.queue ?? "—"} · Favorites {g.favorites ?? "—"}
                 </p>
                 <p>{g.tags?.join(" · ")}</p>
                 <small>{source.observedAt}</small>

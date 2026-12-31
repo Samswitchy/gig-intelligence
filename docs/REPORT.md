@@ -39,3 +39,7 @@ Local results on Node 24 include 45 passing tests, successful TypeScript compila
 The reference extension obtains additional gig detail data beyond search cards. The search screenshot has a save control without a count. The reference collection count represents saves and the queue belongs to one listing. No authorized seller-wide feed was supplied.
 
 The shared reader recognizes visible seller location and presence labels, queue labels, and explicit favorite or save counts. The CSV preview supports up to 500 authorized gig rows. Seller totals are independent of listing queues. Partial observations no longer erase earlier saved badge fields. Tests exercise distinct dates, zero counts, missing fields, seller scope and CSV round trips. No new permissions or external connections.
+
+### Rating display correction
+
+A card showing 5.0 (855) without scope now reads ★ 5.0 and 855 reviews. Stored scope stays unknown and does not qualify for listing-only analytics. Explicit seller counts can appear separately. The automatic badge test changes a synthetic rating and count while the card remains mounted. Country, queue, favorites and seller reviews require their own source. The reference extension's badges are not a provider.

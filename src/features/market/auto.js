@@ -1,3 +1,4 @@
+import { stars, reviews } from "./display.ts";
 import { inspectVisible, normalizeCard, parsePrice } from "./reader.ts";
 import { flag } from "./flags.ts";
 // A display-only overlay. Keep all page text in the isolated world of this tab.
@@ -52,10 +53,8 @@ import { flag } from "./flags.ts";
     field("name", gig.seller.name);
     field("level", gig.seller.level);
     field("price", gig.startingPrice?.label);
-    if (gig.rating !== null)
-      field("ratings", gig.ratingScope + " ★ " + gig.rating);
-    if (gig.reviews !== null)
-      field("ratings", gig.reviews + " reviews (" + gig.reviewScope + ")");
+    field("ratings", stars(gig));
+    field("ratings", reviews(gig));
     if (gig.queue !== null) field("queue", "In queue " + gig.queue);
     if (gig.favorites !== null)
       field("favorites", gig.favorites + " favorites");
@@ -84,7 +83,9 @@ import { flag } from "./flags.ts";
         " · " +
         item.provider +
         " · " +
-        item.confidence;
+        (item.confidence === "unknown"
+          ? "confidence unrated"
+          : item.confidence);
       const group = groups.get(label) ?? [];
       const v = item.value;
       if (key === "tags") group.push(...chips(v));
@@ -134,6 +135,12 @@ import { flag } from "./flags.ts";
         (label.startsWith("#")
           ? "color:#065f46;background:#d1fae5"
           : "color:#164e63;background:#ecfeff");
+      if (/favorites$/.test(label))
+        chip.style.cssText += ";background:#ffe4e6;color:#9f1239";
+      if (/^(In queue|Seller queue)/.test(label))
+        chip.style.cssText += ";background:#dcfce7;color:#166534";
+      if (/seller reviews/.test(label))
+        chip.style.cssText += ";background:#fef3c7;color:#92400e";
       if (label === "GI")
         chip.style.cssText += ";background:#047857;color:white";
       if (label.startsWith("Saved ·"))
