@@ -3,6 +3,8 @@ import {
   loadBadgeFields,
   setAutoBadges,
   watchAutoBadges,
+  setSavedOverlay,
+  watchSavedOverlay,
   saveBadgeFields,
   type Controls,
 } from "../../lib/storage";
@@ -38,6 +40,8 @@ export function Context({
   current,
   select,
 }: Controls & { current?: Session; select: (id: string) => void }) {
+  const [savedOverlay, showSaved] = useState(false);
+  useEffect(() => watchSavedOverlay(showSaved), []);
   const [auto, setAuto] = useState(false);
   useEffect(() => watchAutoBadges(setAuto), []);
   async function switchAuto() {
@@ -305,10 +309,31 @@ export function Context({
         />
       </label>
       <p>
-        Show visible tags, ratings, order queues and seller countries as you
-        scroll. No saving or individual reviews required. Use only where
-        permitted.
+        Badges show recognizable details below each price. Missing tags, queues
+        and countries stay hidden. Use only where permitted.
       </p>
+      {auto && (
+        <>
+          <label className="flex items-center justify-between gap-2">
+            <b>Include saved gig details</b>
+            <input
+              type="checkbox"
+              role="switch"
+              checked={savedOverlay}
+              onChange={() =>
+                void setSavedOverlay(!savedOverlay).catch(() =>
+                  say("Unable to update saved badges."),
+                )
+              }
+            />
+          </label>
+          <small>
+            Fill missing tags, queue, favorites and country from your latest
+            matching research or authorized import. Only enable for public
+            information you can display on Fiverr. Saved values may be outdated.
+          </small>
+        </>
+      )}
       <button className="primary" onClick={() => void review(true)}>
         Review active tab
       </button>
@@ -339,9 +364,7 @@ export function Context({
             />
           </label>
         ))}
-        <small>
-          Saved on this device. Show Quick View again after changing fields.
-        </small>
+        <small>Automatic badges update as you change these settings.</small>
       </details>
       <details>
         <summary>Review a public URL manually</summary>

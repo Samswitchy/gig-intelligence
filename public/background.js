@@ -33,3 +33,47 @@ chrome.permissions.onRemoved.addListener((removed) => {
   if (removed.origins?.some((o) => origins.includes(o)))
     void chrome.storage.local.set({ autoBadges: false });
 });
+
+// Only the isolated search display may request this reduced local projection.
+chrome.runtime.onMessage.addListener((message, sender, reply) => {
+  if (
+    message !== "saved-gig-badges" ||
+    sender.id !== chrome.runtime.id ||
+    !search(sender.url) ||
+    sender.frameId !== 0
+  )
+    return;
+  async function badges() {
+    const { autoBadges, savedOverlay } = await chrome.storage.local.get([
+      "autoBadges",
+      "savedOverlay",
+    ]);
+    if (!autoBadges || !savedOverlay) return [];
+    const { gigWorkspaceV1: workspace } =
+      await chrome.storage.local.get("gigWorkspaceV1");
+    const latest = new Map();
+    for (const session of workspace?.sessions ?? []) {
+      if (session.market.trim().toLowerCase() !== "fiverr") continue;
+      for (const { gig, source } of session.observations) {
+        if (!gig.url || !["observed", "imported"].includes(source.kind))
+          continue;
+        const url = new URL(gig.url);
+        if (!/^https:\/\/(www\.)?fiverr\.com$/.test(url.origin)) continue;
+        const path = url.pathname.replace(/\/$/, "");
+        const time = Date.parse(source.observedAt ?? source.recordedAt);
+        if ((latest.get(path)?.time ?? -Infinity) >= time) continue;
+        latest.set(path, {
+          time,
+          date: source.observedAt?.slice(0, 10) ?? "undated",
+          tags: gig.tags,
+          country: gig.seller.country,
+          queue: gig.queue,
+          favorites: gig.favorites,
+        });
+      }
+    }
+    return [...latest];
+  }
+  badges().then(reply, () => reply([]));
+  return true;
+});

@@ -115,3 +115,9 @@ Choose **Badge settings** to select fields, then **Show Quick View**. Changes to
 On Dashboard turn on **Automatic search badges** and approve optional Fiverr site access. Use this only where permitted. Search on Fiverr and scroll normally. The display works with the panel closed. Under **Badge settings**, toggle gig tags, ratings, visible orders in queue and seller country. Switch automatic badges off to use the previous saved overlay on search results.
 
 Only supported visible English labels and recognizable rating elements on public search cards appear. A card with no recognizable information gets no badge. No gig pages are opened, no metrics are fetched and no research is saved by this mode. Orders in queue do not establish sales. Chrome layouts and Fiverr markup may change. Native Chrome testing is still required.
+
+## 0.4.4 card details
+
+Automatic search badges now group recognized details directly below a detected starting price where possible. A number in parentheses next to a rating is the displayed review count. A dollar amount retains the currency symbol as shown. Tags, queue counts, favorites and seller country are often absent from search cards. Badge settings control visibility and do not grant access to missing data.
+
+For authorized research, turn on **Include saved gig details** under Automatic search badges. The latest observation in a Fiverr session with a matching public gig URL can fill those four missing fields. The Saved marker shows the observation date when known. Visible fields take precedence. Turn it off to return to card-only display. No automatic opening of other pages or requests to hidden endpoints.
