@@ -1,0 +1,17 @@
+name: Attach verified Chrome 0.5.0 package
+on:
+  push:
+    branches: [release/chrome-0.5.0]
+permissions:
+  contents: write
+jobs:
+  attach:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: echo "41cf9e69da480d72085098664594ac6e88b85497a84dbb2c139452b7c4fac0cb  gig-intelligence-0.5.0.zip" | sha256sum -c -
+      - run: gh release upload v0.5.0 gig-intelligence-0.5.0.zip
+        env:
+          GH_TOKEN: ${{ github.token }}
