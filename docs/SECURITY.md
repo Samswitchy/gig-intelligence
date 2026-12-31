@@ -1,6 +1,6 @@
 # Security and recovery
 
-The only Chrome permissions are sidePanel and storage. No host access, content scripts, account tokens, analytics or network research. Use business labels and public URLs you have permission to record. Omit personal information, query tokens and private links. The application stores URLs as text without visiting them. HTTPS syntax validation cannot establish URL safety.
+Permissions are sidePanel, storage, activeTab and scripting. No persistent host access, registered content scripts, account tokens, analytics or network research. Use business labels and public URLs you have permission to record. Omit personal information, query tokens and private links. The application stores URLs as text without visiting them. HTTPS syntax validation cannot establish URL safety.
 
 Treat CSV and backups as untrusted. CSV uses Papa Parse with bounded file size, explicit column and numeric validation and rejection of formula-like names. Review exports before opening in spreadsheets. React renders text without raw HTML. JSON restore validates the complete schema before confirming replacement. The file picker limits JSON to 12 MB. Browser quota can be smaller. Backups have no signature or encryption.
 
@@ -13,7 +13,7 @@ Treat CSV and backups as untrusted. CSV uses Papa Parse with bounded file size, 
 
 ## Marketplace boundary
 
-An activeTab integration would require an explicit browser gesture and script injection support. A tab grant cannot establish authorization from a marketplace. With no verified marketplace collection agreement or stable page contract, the extension instead accepts a single selection the user deliberately supplies. No activeTab, scripting, host access, clipboard permission, network service, private API, login or background polling is used.
+Chrome grants temporary page access through a toolbar gesture. This provides no marketplace authorization. Review only public pages. URL checks restrict HTTPS origins to fiverr.com and www.fiverr.com, drop credentials by rejecting the URL and retain only the search query on search pages. Gig detection is heuristic. Confirm the page yourself. Quick View rechecks the tab and URL before rendering text in closed shadow roots. It reads placement links, never requests remote metrics and never interprets imported strings as markup. A closed shadow root is no confidentiality guarantee. Only display public information.
 
 The selection provider accepts bounded labelled lines or markup in a detached HTML template. It excludes scripts, frames, styles, inputs and explicitly hidden nodes, extracts text and never mounts the fragment. It cannot establish visibility from external stylesheets or verify authenticity. Unsupported formats, repeated fields and malformed numbers require manual review. Never paste an entire page. Synthetic browser fixtures exercise missing fields, hidden content, changed structure and a remote image without contacting the source.
 

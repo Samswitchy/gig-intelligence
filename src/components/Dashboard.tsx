@@ -1,236 +1,160 @@
-import {
-  ArrowUpRight,
-  Bookmark,
-  ChevronDown,
-  Lightbulb,
-  ArrowRight,
-} from "lucide-react";
 import { keywords } from "../features/keywords/mock";
+import { competitors } from "../features/competitors/mock";
+import { analyzeMarket, evidence, equivalent } from "../features/market/engine";
+import { Indicators, value } from "../features/market/Indicators";
+import type { Session } from "../features/market/model";
 
-export function KeywordRows({
-  rows,
-  saved,
-  toggle,
-}: {
-  rows: typeof keywords;
-  saved: string[];
-  toggle: (name: string) => void;
-}) {
-  return (
-    <div className="card divide-y divide-slate-100">
-      {rows.map((k) => (
-        <div key={k.name} className="row flex items-center gap-3">
-          <div className="flex-1">
-            <b>{k.name}</b> · {k.source.kind}
-            <small>
-              {k.volume?.toLocaleString("en-US") ?? "Unknown"} searches ·{" "}
-              {k.competition ?? "Unknown"} competition
-            </small>
-          </div>
-          {k.trend && (
-            <svg className="spark" width="56" height="24" aria-hidden>
-              <polyline
-                points={k.trend
-                  .map((v, i) =>
-                    [
-                      (i * 54) / (k.trend!.length - 1),
-                      23 - (v * 21) / Math.max(1, ...k.trend!),
-                    ].join(","),
-                  )
-                  .join(" ")}
-                stroke="#009b72"
-                strokeWidth="2"
-                fill="none"
-              />
-            </svg>
-          )}
-          <b className="text-emerald-700 text-xs">
-            {k.growth === null
-              ? "—"
-              : (k.growth > 0 ? "+" : "") + k.growth + "%"}
-          </b>
-          <button
-            aria-label={"Bookmark " + k.name}
-            aria-pressed={saved.includes(k.name)}
-            onClick={() => toggle(k.name)}
-          >
-            <Bookmark
-              size={18}
-              fill={saved.includes(k.name) ? "currentColor" : "none"}
-            />
-          </button>
-        </div>
-      ))}
-      {!rows.length && <p className="row">No matching keywords.</p>}
-    </div>
-  );
-}
-
-const week = [420, 660, 540, 890, 740, 960, 1240];
-const monthData = [
-  390,
-  480,
-  420,
-  650,
-  540,
-  520,
-  690,
-  770,
-  620,
-  820,
-  720,
-  630,
-  760,
-  940,
-  810,
-  730,
-  880,
-  830,
-  1050,
-  990,
-  860,
-  920,
-  1150,
-  ...week,
-];
 export function Dashboard({
-  month,
-  setMonth,
-  count,
-  opportunityCount,
-  imported,
+  demo,
+  page,
+  current,
+  sessions,
+  select,
   open,
+  optimize,
 }: {
-  month: boolean;
-  setMonth: (m: boolean) => void;
-  count: number;
-  opportunityCount: number;
-  imported: number;
-  open: (page: "Keywords" | "Opportunities", onlySaved?: boolean) => void;
+  demo: boolean;
+  page: string;
+  current?: Session;
+  sessions: Session[];
+  select: (id: string) => void;
+  open: () => void;
+  optimize: (term: string) => void;
 }) {
-  const values = month ? monthData : week;
-  const points = values.map((n, i) => [
-    (i * 320) / (values.length - 1),
-    94 - n / 15,
-  ]);
-  const path = "M" + points.map((p) => p.join(" ")).join(" L");
+  if (demo)
+    return (
+      <section className="card row space-y-3">
+        <h2>Fictional demo · read only</h2>
+        {keywords.map((k) => (
+          <p key={k.name}>
+            {k.name} · {k.volume} example searches
+          </p>
+        ))}
+        {competitors.map((c) => (
+          <p key={c.name}>
+            {c.name} · {c.service} · ${c.price}
+          </p>
+        ))}
+      </section>
+    );
+  if (!current)
+    return (
+      <section className="card row space-y-3">
+        <h2>No saved research yet</h2>
+        <p>
+          Create a session to review public listings or import authorized
+          observations.
+        </p>
+        <button className="primary" onClick={open}>
+          Open Research Workspace
+        </button>
+      </section>
+    );
+  const d = analyzeMarket(current, "Basic"),
+    e = evidence(d),
+    c = current.context;
+  const ideas = page === "Opportunities";
+  const terms = ideas ? d.related : d.tags;
   return (
-    <>
-      {imported ? (
-        <section className="chart">
-          <h2>{imported} imported keywords</h2>
-          <span>30-day search data from your CSV</span>
+    <div className="market space-y-4 break-words">
+      <section className="card row space-y-2">
+        <label>
+          Saved sessions ({sessions.length})
+          <select value={current.id} onChange={(ev) => select(ev.target.value)}>
+            {sessions.map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.keyword} · {s.createdAt}
+              </option>
+            ))}
+          </select>
+        </label>
+        <h2>
+          {current.keyword} · {current.market}
+        </h2>
+        <p>
+          {current.scope} · {current.method}
+        </p>
+        <p>
+          Displayed freelancers ·{" "}
+          {c?.unit === "freelancers" ? (c.count ?? "Unknown") : "Unknown"}
+        </p>
+        {c && (
+          <p className="break-all">
+            Reviewed {c.observedAt} · {c.url} · {c.count ?? "Unknown"} {c.unit}
+          </p>
+        )}
+        <p>
+          {current.importedAt &&
+            "Session imported " + current.importedAt + " · "}
+          {[
+            ...new Set(d.rows.map((r) => r.source.kind + " via " + r.provider)),
+          ].join(", ") || "No listing evidence"}{" "}
+          · Latest known observation {d.dates.at(-1) ?? "Unknown"}
+        </p>
+        <p>
+          Evidence confidence · {e.confidence} ({e.complete}/{d.n} dated
+          listings with seller ID, known tags and medium or high confidence).
+          Sample only.
+        </p>
+        <button className="link" onClick={open}>
+          Review listings and history →
+        </button>
+      </section>
+      {page === "Dashboard" && (
+        <>
+          <section className="card row">
+            <h2>Starting prices · USD</h2>
+            <p>
+              P25 / median / P75 ·{" "}
+              {e.quartiles.map((n) => value(n)).join(" / ")}
+            </p>
+            <small>
+              {e.prices.length}/{d.n} displayed prices. Basic comparisons below
+              require matching scope.
+            </small>
+          </section>
+          <Indicators current={current} data={d} all={sessions} tier="Basic" />
+        </>
+      )}
+      {page === "Competitors" ? (
+        <section className="card row space-y-2">
+          <h2>Basic · {current.scope}</h2>
+          <p>
+            {d.n} listings · {d.sellerCount ?? "Unknown"} identified sellers ·
+            median {value(d.median, " USD")}
+          </p>
+          {d.rows.slice(0, 10).map(({ gig: g }) => (
+            <p key={g.id}>
+              {g.title ?? g.id} · {g.seller.id ?? "Unknown seller"} ·{" "}
+              {value(
+                equivalent(g, current.scope, "Basic")?.price ?? null,
+                " USD",
+              )}
+            </p>
+          ))}
         </section>
       ) : (
-        <section className="chart">
-          <div className="flex items-center justify-between gap-1">
-            <span>Search volume</span>
-            <label className="relative">
-              <select
-                aria-label="Search period"
-                value={month ? 30 : 7}
-                onChange={(e) => setMonth(e.target.value === "30")}
-              >
-                <option value="7">Last 7 days</option>
-                <option value="30">Last 30 days</option>
-              </select>
-              <ChevronDown
-                size={14}
-                className="absolute top-2 right-2 pointer-events-none"
-              />
-            </label>
-          </div>
-          <div className="flex items-center gap-3">
-            <strong className="text-3xl tracking-tight">
-              {values.reduce((a, b) => a + b).toLocaleString("en-US")}
-            </strong>
-            <span className="flex items-center rounded-full bg-emerald-300/15 text-emerald-200 px-2 py-1 text-xs font-bold">
-              <ArrowUpRight size={14} />
-              {month ? "18.2" : "12.4"}%
-            </span>
-          </div>
-          <svg
-            viewBox="0 0 320 96"
-            className="w-full overflow-visible"
-            role="img"
-            aria-label={
-              "Daily mock searches, oldest first: " + values.join(", ")
-            }
-          >
-            <defs>
-              <linearGradient id="fill" x2="0" y2="1">
-                <stop stopColor="#48efb6" stopOpacity=".46" />
-                <stop offset="1" stopColor="#48efb6" stopOpacity="0" />
-              </linearGradient>
-            </defs>
-            {[16, 48, 80].map((y) => (
-              <path
-                key={y}
-                d={"M0 " + y + "h320"}
-                stroke="#ffffff30"
-                strokeDasharray="4 4"
-              />
-            ))}
-            <path d={path + " L320 96 H0 Z"} fill="url(#fill)" />
-            <path
-              d={path}
-              stroke="#59f6bd"
-              strokeWidth="3"
-              strokeLinejoin="round"
-              fill="none"
-            />
-            <circle
-              cx="320"
-              cy={points.at(-1)![1]}
-              r="4"
-              fill="white"
-              stroke="#59f6bd"
-              strokeWidth="3"
-            />
-          </svg>
-          <div className="flex justify-between text-xs text-emerald-50/75">
-            {(month
-              ? ["29d ago", "20d", "10d", "Today"]
-              : ["6d ago", "4d", "2d", "Today"]
-            ).map((l) => (
-              <span key={l}>{l}</span>
-            ))}
-          </div>
+        <section className="card row space-y-3">
+          <h2>{ideas ? "Ideas from co-occurring tags" : "Observed tags"}</h2>
+          <p>
+            Listing frequency across {d.coverage.Tags} tagged or explicitly
+            untagged listings
+            {ideas ? " · counted only alongside the session keyword" : ""}.
+            Buyer demand is unknown.
+          </p>
+          {!terms.length && <p>No matching tags recorded.</p>}
+          {terms.slice(0, 10).map(([t, n]) => (
+            <div key={t} className="flex justify-between gap-2">
+              <b className="break-all">
+                {t} · {n}
+              </b>
+              <button className="link" onClick={() => optimize(t)}>
+                Optimize
+              </button>
+            </div>
+          ))}
         </section>
       )}
-      <div className="grid grid-cols-2 gap-3">
-        {(
-          [
-            ["Saved keywords", Bookmark, count, "Keywords"],
-            ["Opportunities", Lightbulb, opportunityCount, "Opportunities"],
-          ] as const
-        ).map(([name, Icon, n, page]) => (
-          <button
-            key={name}
-            className="card p-4 text-left"
-            onClick={() => open(page, page === "Keywords")}
-          >
-            <div className="flex items-center justify-between">
-              <Icon
-                size={31}
-                className={
-                  page === "Keywords"
-                    ? "bg-violet-100 text-violet-700 rounded-lg p-1.5"
-                    : "bg-amber-100 text-amber-700 rounded-lg p-1.5"
-                }
-              />
-              <b className="text-2xl">{n}</b>
-            </div>
-            <div className="mt-2 text-xs font-medium">{name}</div>
-          </button>
-        ))}
-      </div>
-      <div className="flex items-center justify-between pt-2">
-        <h2>Trending keywords</h2>
-        <button className="link" onClick={() => open("Keywords")}>
-          View all <ArrowRight size={15} />
-        </button>
-      </div>
-    </>
+    </div>
   );
 }

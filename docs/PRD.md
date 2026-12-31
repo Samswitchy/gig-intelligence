@@ -17,7 +17,7 @@ An independent freelancer can organize evidence, compare offers, test a draft an
 - Record an observed offer with unknown prices or queue. Display missing facts as unknown and exclude them from averages. Mark sample data and estimates visibly.
 - Record orders without same-day clicks. Preserve the orders and leave conversion undefined.
 - Export, change and restore the workspace. Cancel or select invalid JSON and verify nothing is replaced. Recover an unreadable workspace without automatically discarding it.
-- Build with only sidePanel and storage. No automatic collection, external credentials or live marketplace connection.
+- Build with sidePanel, storage, activeTab and scripting. No automatic collection, external credentials or live marketplace connection.
 
 ## 0.4.0 research workflows and acceptance
 
@@ -28,3 +28,7 @@ A seller investigating a niche needs to see how often listings use a phrase, how
 - Compare matching packages, inspect counts and coverage, and revisit changing positions without counting the same listing twice. Keep listing and seller review totals distinct.
 - Examine top seller tags, co-occurrences, lexical clusters and missing baseline terms. Investigate leads without promising traffic, sales or ranking.
 - Verify legacy storage survives, subscribers see other panels’ committed data, and no external requests or additional extension permissions are required.
+
+## 0.4.1 contextual research
+
+Start empty, isolate the optional demo and retain the manual workflow. Support explicit public URL review, confirmed counts with units, temporary saved badges, sample confidence and observed keyword transfer. Require native checks before claiming live compatibility.

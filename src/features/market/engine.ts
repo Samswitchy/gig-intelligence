@@ -142,3 +142,26 @@ export function changes(current: Session, previous: Session, tier: string) {
     sellers: diff(a.sellerCount, b.sellerCount),
   };
 }
+
+export function evidence(data: ReturnType<typeof analyzeMarket>) {
+  const prices = data.rows.flatMap(({ gig }) =>
+    gig.startingUSD == null ? [] : [gig.startingUSD],
+  );
+  const complete = data.rows.filter(
+    ({ gig, source }) =>
+      gig.tags !== null &&
+      gig.seller.id &&
+      source.observedAt &&
+      ["medium", "high"].includes(source.confidence),
+  ).length;
+  return {
+    confidence: !data.n
+      ? "Unknown"
+      : data.n >= 10 && complete / data.n >= 0.8
+        ? "Moderate"
+        : "Limited",
+    complete,
+    prices,
+    quartiles: [0.25, 0.5, 0.75].map((q) => percentile(prices, q)),
+  };
+}

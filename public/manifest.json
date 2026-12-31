@@ -1,9 +1,11 @@
 {
   "manifest_version": 3,
   "name": "Gig Intelligence",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "permissions": [
     "sidePanel",
+    "activeTab",
+    "scripting",
     "storage"
   ],
   "minimum_chrome_version": "116",

@@ -158,6 +158,16 @@ export function Capture({
           <input type="url" name="url" defaultValue={preset.url} />
         </label>
         <label>
+          Displayed starting price (USD)
+          <input
+            type="number"
+            min="0"
+            step="0.01"
+            name="startingUSD"
+            defaultValue={preset.startingUSD}
+          />
+        </label>
+        <label>
           Seller ID
           <input type="text" name="seller" defaultValue={preset.seller} />
         </label>

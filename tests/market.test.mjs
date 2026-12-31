@@ -229,3 +229,75 @@ test("ambiguous price tiers, unknown scope and aggregate seller ratings stay out
   assert.equal(a.median, null);
   assert.equal(a.coverage["Listing rating"], 0);
 });
+
+import { marketplace } from "../src/features/market/page.ts";
+import { badges } from "../src/features/market/quick.ts";
+import { evidence } from "../src/features/market/engine.ts";
+import { estimate } from "../src/lib/research.ts";
+test("canonical public URL previews discard unrelated parameters and reject private routes", () => {
+  const url = "https://www.fiverr.com/search/gigs?query=art%20work";
+  assert.equal(marketplace(url + "&token=secret#ignored").url, url);
+  for (const u of [
+    "http://fiverr.com",
+    "https://fiverr.com.example",
+    "https://x@fiverr.com",
+    "https://www.fiverr.com/inbox/private-thread",
+  ])
+    assert.equal(marketplace(u), null);
+  const context = {
+    url,
+    unit: "freelancers",
+    count: 0,
+    observedAt: sample.createdAt,
+    source: "reviewed",
+  };
+  assert.deepEqual(
+    authorized.read(serialize({ ...sample, context })).context,
+    context,
+  );
+  assert.throws(() =>
+    serialize({ ...sample, context: { ...context, url: url + "&token=x" } }),
+  );
+});
+test("badge fields preserve known zero, scope and absence", () => {
+  const b = badges(
+    record("a", {
+      url: "https://www.fiverr.com/studio/design-art?tracking=x",
+      queue: 0,
+      reviews: 3,
+      reviewScope: "seller",
+    }),
+  );
+  assert.equal(b.path, "/studio/design-art");
+  assert.match(b.text, /Queue 0 · seller reviews 3/);
+  assert.doesNotMatch(b.text, /Favorites/);
+  assert.equal(badges(first), null);
+});
+test("starting prices are explicit and confidence uses distinct listings", () => {
+  const rows = Array.from({ length: 10 }, (_, i) =>
+    record(i, {
+      seller: "studio",
+      tags: "art",
+      when: sample.createdAt,
+      startingUSD: i,
+    }),
+  );
+  const stats = (observations) =>
+    evidence(analyzeMarket({ ...sample, observations }, "Basic"));
+  assert.deepEqual(stats([first]).quartiles, [null, null, null]);
+  assert.deepEqual(stats(rows).quartiles, [2.25, 4.5, 6.75]);
+  assert.equal(stats(rows).confidence, "Moderate");
+  assert.equal(stats(Array(10).fill(rows[0])).confidence, "Limited");
+  assert.equal(stats([]).confidence, "Unknown");
+});
+test("mock keyword evidence cannot generate opportunity scores", () => {
+  assert.equal(
+    estimate({
+      source: { kind: "mock" },
+      volume: 99999,
+      growth: 90,
+      competition: "Low",
+    }),
+    null,
+  );
+});

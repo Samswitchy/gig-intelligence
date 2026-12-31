@@ -4,7 +4,12 @@ import assert from "node:assert/strict";
 const read = (path) => readFileSync("dist/" + path);
 const manifest = JSON.parse(read("manifest.json"));
 assert.equal(manifest.manifest_version, 3);
-assert.deepEqual(manifest.permissions, ["sidePanel", "storage"]);
+assert.deepEqual(manifest.permissions, [
+  "sidePanel",
+  "activeTab",
+  "scripting",
+  "storage",
+]);
 for (const field of [
   "host_permissions",
   "optional_permissions",

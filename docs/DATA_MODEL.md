@@ -34,3 +34,5 @@ Session JSON wraps a session in an object with format gig-research-v1 and proper
 | Package | Tier, price in USD, scope, delivery days and revision count. The UI uses Basic, Standard and Premium |
 
 Null means unobserved. An empty tag list means explicitly no tags. Zero means observed zero. Import retains the snapshot source and records local ingestion time separately. Source declarations are user assertions. Full backup includes all session data. Storage quota may prevent saving large imports.
+
+0.4.1 keeps workspace 4 and session 1 readable. Optional context holds canonical URL, reviewed source, ISO observation time, nullable count and unit (results, listings or freelancers). Optional nullable startingUSD records the explicitly displayed starting price. Missing legacy fields are unknown. Existing backups remain readable. Older strict clients can reject newer records, so back up before upgrading and avoid downgrades.
