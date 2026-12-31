@@ -19,6 +19,9 @@ export function reviews(g: Gig) {
 export function scores(g: Gig) {
   return [
     stars(g),
+    g.seller.ratingCount != null
+      ? g.seller.ratingCount + " seller ratings"
+      : null,
     reviews(g),
     g.reviewScope !== "seller" && g.seller.reviews != null
       ? g.seller.reviews + " seller reviews"

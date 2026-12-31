@@ -2,7 +2,7 @@ import { marketplace } from "./page.ts";
 import { snapshot } from "./model.ts";
 import { type MarketplaceProvider } from "./provider.ts";
 
-import { inspectVisible, normalizeCard } from "./reader.ts";
+import { inspectVisible, normalizeCard, applyNotes } from "./reader.ts";
 export { inspectVisible };
 export function parseVisible(
   input: ReturnType<typeof inspectVisible>,
@@ -40,12 +40,14 @@ export function parseVisible(
     return { ...summary, item: null };
   const gig = normalizeCard(input);
   if (!gig) return { ...summary, item: null };
+  const used = applyNotes(gig, input);
   const result = snapshot.safeParse({
     id: crypto.randomUUID(),
     provider: "page",
     gig,
     source: {
       kind: "observed",
+      ...(used.length ? { annotationFields: used } : {}),
       confidence: "low",
       reference: page.url,
       ...(pageUrl === undefined ? {} : { pageUrl }),

@@ -39,6 +39,12 @@ export function enrichCards(rows: Snapshot[], sessions: Session[]) {
         apply(value);
         (match.inherited ??= {})[key] = evidence;
       }
+      fill(
+        "sellerRatings",
+        g.seller.ratingCount,
+        old.seller.ratingCount,
+        (v) => (g.seller.ratingCount = v),
+      );
       fill("tags", g.tags, old.tags, (v) => (g.tags = v));
       fill(
         "country",

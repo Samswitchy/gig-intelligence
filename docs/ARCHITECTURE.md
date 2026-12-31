@@ -38,3 +38,5 @@ metrics.ts validates local CSV batches before session creation. The background w
 ## Search research in 0.4.6
 
 SearchBatch.tsx runs inspectVisible in batch mode only on a user action. search.ts validates the search URL and snapshots through the same page provider as single reviews. It combines successive viewports by listing identity and joins optional local evidence before filtering and sorting. The market engine computes preview statistics before persistence. Confirmation uses the existing workspace update and selection path. The automatic script separately counts distinct normalized tags per visible listing in memory. No credentials, navigation automation, remote provider or new permissions.
+
+0.4.7 adds opt-in recognition of a visible annotation row inside one listing layout. The shared reader checks displayed symbols and hover labels. applyNotes fills missing values without overwriting native card fields. The automatic renderer and explicit review provider use the same logic. No additional host access, inter-extension messages or remote fetches are required.

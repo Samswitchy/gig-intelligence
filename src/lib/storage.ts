@@ -131,3 +131,30 @@ export function watchSavedOverlay(change: (enabled: boolean) => void) {
     local.onChanged.removeListener(listener);
   };
 }
+
+type DisplaySwitch = "readAnnotations" | "repeatBasics";
+export async function setDisplaySwitch(key: DisplaySwitch, value: boolean) {
+  if (!local) throw Error("Extension required");
+  await local.set({ [key]: value });
+}
+export function watchDisplaySwitch(
+  key: DisplaySwitch,
+  change: (value: boolean) => void,
+) {
+  if (!local) return;
+  let pending = true;
+  const listener = (updates: Record<string, chrome.storage.StorageChange>) => {
+    if (updates[key]) {
+      pending = false;
+      change(updates[key].newValue === true);
+    }
+  };
+  local.onChanged.addListener(listener);
+  void local.get(key).then((v) => {
+    if (pending) change(v[key] === true);
+  });
+  return () => {
+    pending = false;
+    local.onChanged.removeListener(listener);
+  };
+}

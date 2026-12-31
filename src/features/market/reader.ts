@@ -4,7 +4,8 @@ import { marketplace } from "./page.ts";
 export function inspectVisible(
   expected: string,
   detail: boolean,
-  target?: HTMLElement | "batch",
+  target?: HTMLElement | "batch" | null,
+  annotations = false,
 ) {
   if (location.href !== expected) return null;
   const visible = (e: HTMLElement) =>
@@ -167,7 +168,87 @@ export function inspectVisible(
     }
   const selector =
     'article,[data-testid="gig-card"],.gig-card-layout,.gig-card';
-  type Card = { labels: string[]; url: string; title: string; lines: string[] };
+  function visibleNotes(card: HTMLElement) {
+    const layout = card.closest<HTMLElement>(".gig-card-layout") ?? card;
+    if (layout !== card && layout.querySelectorAll(selector).length !== 1)
+      return;
+    // Require a single visible row of icon counts with user-facing tooltips.
+    const rows = Array.from(layout.querySelectorAll<HTMLElement>("div")).filter(
+      (row) =>
+        visible(row) &&
+        Array.from(row.children).some(
+          (c) =>
+            c instanceof HTMLElement &&
+            c.matches("span[title]") &&
+            /^(🚚|❤️?|🌟)\s*\d/u.test(text(c)),
+        ),
+    );
+    if (rows.length !== 1) return;
+    const row = rows[0];
+    const counts: Record<string, number[]> = {
+      queue: [],
+      favorites: [],
+      sellerRatings: [],
+    };
+    for (const el of row.querySelectorAll<HTMLElement>(
+      ":scope > span[title]",
+    )) {
+      const m = text(el).match(
+        /^(🚚|❤️?|🌟)\s*([0-9]+(?:\.[0-9]+)?)([km]?)$/iu,
+      );
+      if (!m || !/^\d{1,10}$/.test(el.title.trim())) continue;
+      const n = Number(el.title);
+      const scale = m[3].toLowerCase() === "k" ? 1000 : m[3] ? 1000000 : 1;
+      if (
+        n > 1e9 ||
+        (scale === 1
+          ? n !== Number(m[2])
+          : Number((n / scale).toFixed(1)) !== Number(m[2]))
+      )
+        continue;
+      counts[
+        m[1] === "🚚" ? "queue" : m[1] === "🌟" ? "sellerRatings" : "favorites"
+      ].push(n);
+    }
+    if (!Object.values(counts).some((a) => a.length === 1)) return;
+    const flags = Array.from(
+      row.querySelectorAll<HTMLElement>(":scope > img[title]"),
+    ).filter(visible);
+    const code = flags.length === 1 ? flags[0].title.toUpperCase() : "";
+    const country =
+      /^[A-Z]{2}$/.test(code) && code !== "ZZ"
+        ? new Intl.DisplayNames(["en"], {
+            type: "region",
+            fallback: "none",
+          }).of(code)
+        : undefined;
+    const group = row.previousElementSibling;
+    const tags =
+      group?.matches("div") &&
+      group.children.length <= 50 &&
+      Array.from(group.children).every(
+        (c) => c.matches("span") && !c.childElementCount,
+      )
+        ? Array.from(group.querySelectorAll<HTMLElement>(":scope > span"))
+            .map(text)
+            .filter((t) => t && t.length <= 100 && !/^[=+@-]/.test(t))
+        : [];
+    const single = (a: number[]) => (a.length === 1 ? a[0] : undefined);
+    return {
+      tags: tags.length ? tags : undefined,
+      queue: single(counts.queue),
+      favorites: single(counts.favorites),
+      sellerRatings: single(counts.sellerRatings),
+      country,
+    };
+  }
+  type Card = {
+    annotation?: ReturnType<typeof visibleNotes>;
+    labels: string[];
+    url: string;
+    title: string;
+    lines: string[];
+  };
   if (target === "batch") {
     if (
       detail ||
@@ -185,7 +266,7 @@ export function inspectVisible(
     }
     return { labels, url: "", title: "", lines: [], cards };
   }
-  return read(target);
+  return read(target ?? undefined);
   function read(target?: HTMLElement): Card {
     const selection = target ? null : window.getSelection();
     const node = selection?.isCollapsed ? null : selection?.anchorNode;
@@ -233,6 +314,7 @@ export function inspectVisible(
     return {
       labels,
       url: location.origin + links[0].pathname,
+      ...(annotations ? { annotation: visibleNotes(card) } : {}),
       title: title?.slice(0, 200) ?? "",
       lines,
     };
@@ -263,6 +345,36 @@ export function parsePrice(line: string) {
     : null;
 }
 
+export function applyNotes(
+  gig: Gig,
+  input: NonNullable<ReturnType<typeof inspectVisible>>,
+) {
+  const notes = "annotation" in input ? input.annotation : undefined;
+  const used: string[] = [];
+  if (notes) {
+    if (gig.tags == null && notes.tags) {
+      gig.tags = notes.tags;
+      used.push("tags");
+    }
+    if (gig.queue == null && notes.queue != null) {
+      gig.queue = notes.queue;
+      used.push("queue");
+    }
+    if (gig.favorites == null && notes.favorites != null) {
+      gig.favorites = notes.favorites;
+      used.push("favorites");
+    }
+    if (gig.seller.country == null && notes.country) {
+      gig.seller.country = notes.country;
+      used.push("country");
+    }
+    if (notes.sellerRatings != null) {
+      gig.seller.ratingCount = notes.sellerRatings;
+      used.push("sellerRatings");
+    }
+  }
+  return used;
+}
 export function normalizeCard(
   input: NonNullable<ReturnType<typeof inspectVisible>>,
 ): Gig | null {

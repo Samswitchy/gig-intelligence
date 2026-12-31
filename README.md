@@ -149,3 +149,11 @@ Use public Fiverr gig URLs and UTC timestamps like 2025-01-01T12:00:00Z. Leave u
 5. With automatic badges enabled, expand **Top focus keywords** on the page when tagged cards are in view. It updates as you scroll. Turn off Gig tags to hide it.
 
 For authorized imports, separate tags with a vertical bar. The six-column 0.4.5 template remains valid. Enable **Include saved gig details** to fill missing values on matching cards and in batch previews. No background lookup visits individual gigs. A missing country, tag, queue or favorite count requires an authorized source. Flag rendering depends on browser fonts.
+
+### Extra research badges in 0.4.7
+
+Automatic badges omit the standard seller name, level, starting price, stars and card review count by default. No extra evidence means no GI row. Restore the previous display with **Badge settings → Repeat standard Fiverr details**.
+
+Where permitted, keep Quick View active and enable **Read visible Quick View annotations** on Dashboard. Enable **Automatic search badges** for immediate display. Once Quick View renders the card's metric row, GI can recognize adjacent tag chips, the gig queue, favorites, seller rating count and a country flag with an ISO country tooltip. A metric must have a numeric hover label consistent with the displayed count. Omitted counts remain missing. A seller rating count differs from written reviews and completed sales.
+
+Choose **Review visible listings** after the annotations appear. Inspect the sources, filter and save. Enable **Include saved gig details** to reuse those observations. GI does not independently retrieve the other extension's data. Annotations are unverified, may be stale and can be imitated by page markup. Missing tooltips, unsupported layouts or absent metric rows can prevent matching.

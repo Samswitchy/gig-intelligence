@@ -8,10 +8,12 @@ import { previewBatch, enrichCards, compareRows, sorts } from "./search";
 import { flag } from "./flags";
 
 export function SearchBatch({
+  annotations,
   sessions,
   enrich,
   save,
 }: {
+  annotations: boolean;
   sessions: Session[];
   enrich: boolean;
   save: (s: Session) => void;
@@ -32,6 +34,7 @@ export function SearchBatch({
     search("");
     say("");
   }
+  useEffect(() => clear(), [annotations]);
   useEffect(() => {
     const tabs = globalThis.chrome?.tabs;
     if (!tabs) return;
@@ -63,7 +66,7 @@ export function SearchBatch({
       const [response] = await chrome.scripting.executeScript({
         target: { tabId: tab.id },
         func: inspectVisible,
-        args: [tab.url, false, "batch"],
+        args: [tab.url, false, "batch", annotations],
       });
       if (token !== version.current) return;
       try {
@@ -196,6 +199,11 @@ export function SearchBatch({
                 </p>
                 <p>{g.tags?.join(" · ")}</p>
                 <small>{source.observedAt}</small>
+                {source.annotationFields?.length && (
+                  <p>
+                    Visible annotations · {source.annotationFields.join(", ")}
+                  </p>
+                )}
                 {Object.entries(inherited ?? {}).map(([k, v]) => (
                   <p key={k}>
                     Saved {k} · {v.provider} ·{" "}
