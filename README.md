@@ -2,6 +2,12 @@
 
 A React and TypeScript Chrome side panel for researching keywords with mock or authorized CSV data, comparing service prices, drafting gigs and tracking daily performance. No account, network integration, scraping, or private API is involved.
 
+## 0.3.0 data safety
+
+Close earlier panels before upgrading. The extension migrates valid legacy data on first use. Wait for autosave to complete before closing the optimizer. Use Settings to export a private JSON backup and to restore it after confirmation. A failed load offers raw recovery. Never commit personal exports.
+
+[Product](docs/PRD.md) · [Architecture](docs/ARCHITECTURE.md) · [Data model](docs/DATA_MODEL.md) · [Scoring](docs/SCORING.md) · [Security](docs/SECURITY.md) · [Development and browser tests](docs/DEVELOPMENT.md) · [Roadmap](docs/ROADMAP.md) · [Implementation report](docs/REPORT.md)
+
 ## Windows development
 
 Use Node.js 24 with npm and Chrome 116 or newer. From the repository root in PowerShell run
@@ -42,13 +48,13 @@ Bookmark Logo design, change the chart period, check Saved only in Keywords and 
 - Chrome loads public/background.js to configure the toolbar action. public/manifest.json declares only sidePanel and storage. No host permissions or content scripts are used.
 - index.html loads src/sidepanel/main.ts. App.tsx controls navigation, drafts and workspace updates. Tailwind CSS and style.css handle layout. Dashboard.tsx contains the chart and shared keyword rows.
 - src/features holds fictional keyword and competitor fixtures and local SEO checklist rules. Opportunities default to a minimum score of 60. Dashboard chart figures are independent examples. The period selector only affects that chart. Keyword metrics always cover 30 days.
-- src/lib/storage.ts validates and loads gigWorkspaceV1 before enabling edits. Changes update the UI immediately and write a complete snapshot to chrome.storage.local. Failed saves display a warning. The standalone preview has separate data. Unsaved drafts and navigation reset on reload. Concurrent panels can overwrite each other's changes. There is no cloud sync or encryption layer.
+- src/lib/storage.ts validates and loads gigWorkspaceV1 before enabling edits. Changes update the UI immediately and write a complete snapshot to chrome.storage.local. Failed saves display a warning. The standalone preview has separate data. Navigation resets on reload. Web Locks serialize cooperating panels. Conflicting edits pause saving. There is no cloud sync or encryption layer.
 
-The checklist cannot predict ranking or publish gigs. Editing an existing gig updates its saved draft. The browser smoke test is manual.
+The checklist cannot predict ranking or publish gigs. Editing an existing gig updates its saved draft. See the development guide for browser automation.
 
 ## Gig Optimizer
 
-Choose a bookmarked keyword or enter a custom phrase, then draft a title and description. Save from the editor and reopen the draft in My Gigs. Existing title-only entries become drafts with empty keyword and description fields on the next save.
+Choose a bookmarked keyword or enter a custom phrase, then draft a title and description. Save from the editor and reopen the draft in My Gigs. Existing title-only entries become drafts with empty keyword and description fields when first loaded.
 
 The local 100-point rubric rewards the “I will” opening (10), a 20–80 character title (15), one title keyword occurrence (25), at least 50 description words (20), the keyword within the first 40 words (20), and one to three description occurrences (10). Matching ignores case and punctuation and compares whole words. These are editorial suggestions, independent of Fiverr. Word counts are approximate for languages without spaces.
 
@@ -59,19 +65,19 @@ Run `npm.cmd test` with Node 24 for scoring regression tests.
 In Keywords, select **Import authorized CSV**. Use a UTF-8 file with this header and column order. The following row is fictional.
 
 ```csv
-name,volume,growth,competition,trend
-Logo design,12800,24,High,2|5|4|7|6|10|9|13
+name,volume,growth,competition,trend,source
+Logo design,12800,24,High,2|5|4|7|6|10|9|13,mock
 ```
 
-Use 1–500 unique names, up to 80 characters each, and a maximum file size of 500,000 bytes. Enter 30-day searches, percent change against the prior 30 days without a percent sign, Low/Medium/High competition, and 2–60 nonnegative integers at consistent intervals from oldest to newest. Quote names containing commas. Use only data you own or are licensed to analyze. Validate the source yourself. No account credentials are requested. No automatic Fiverr feed is connected.
+Use ? for unknown metrics. The optional source column accepts mock or imported. Legacy five-column files are treated as imported, with no independent verification. Use 1–500 unique names, up to 80 characters each, and a maximum file size of 500,000 bytes. Enter 30-day searches, percent change against the prior 30 days without a percent sign, Low/Medium/High competition, and 2–60 nonnegative integers at consistent intervals from oldest to newest. Quote names containing commas. Use only data you own or are licensed to analyze. Validate the source yourself. No account credentials are requested. No automatic Fiverr feed is connected.
 
-A successful import replaces the prior dataset after confirmation. Export the filtered rows first if you need a copy. The dashboard shows a summary instead of the fictional aggregate chart in imported mode. Bookmarks and collections match exact keyword names across datasets. Create a collection, tick it under each desired result, then select the collection to filter. Export includes only the five raw columns. Selecting a phrase replaces the current optimizer target and leaves title and description intact.
+A successful import replaces the prior dataset after confirmation. Export the filtered rows first if you need a copy. The dashboard shows a summary instead of the fictional aggregate chart in imported mode. Bookmarks and collections match exact keyword names across datasets. Create a collection, tick it under each desired result, then select the collection to filter. Export includes the five raw columns and source label. Selecting a phrase replaces the current optimizer target and leaves title and description intact.
 
 src/lib/research.ts validates files and calculates scores. Difficulty maps Low, Medium and High to 20, 50 and 80. Demand is volume divided by 100. Momentum is 50 plus growth percentage. Bound each component to 0–100. Opportunity rounds 40% demand + 40% inverse difficulty + 20% momentum, with zero for no searches. The finder sorts by this estimate. Long-tail ideas use templates. Neither scores nor ideas establish actual demand.
 
 ## Comparisons and history
 
-In Competitors, add business labels, service names and USD starting prices manually. Filter to comparable services before comparing your own price against the arithmetic mean. Mock listings remain separate. In My Gigs, expand Performance for a saved draft. Enter daily counts and USD revenue. Re-enter a date to replace it after confirmation. CTR divides clicks by impressions and conversion divides orders by clicks. Undefined ratios display a dash. The model assumes orders ≤ clicks ≤ impressions for the same day. Chart points skip unrecorded dates. Removing a gig deletes its history.
+In Competitors, add business labels, service names and USD starting prices manually. Filter to comparable services before comparing your own price against the arithmetic mean. Mock listings remain separate. In My Gigs, expand Performance for a saved draft. Enter daily counts and USD revenue. Re-enter a date to replace it after confirmation. CTR divides clicks by impressions and conversion divides orders by clicks. Undefined ratios display a dash. Daily measures are independent and optional. Enter at least one total. Orders can follow prior visits. Chart points skip unrecorded dates. Removing a gig deletes its history.
 
 ## Release
 

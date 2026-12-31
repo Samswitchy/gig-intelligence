@@ -1,0 +1,12 @@
+# Release sequence
+
+Only 0.3 is in scope for this branch. Each later release requires a separate review and compatibility tests.
+
+- 0.3.0 — storage integrity, recovery, typed evidence and local development checks.
+- 0.4.0 — compare historical observations and cluster related keyword and competitor records.
+- 0.5.0 — evaluate opportunity and skill fit with confidence and explain niche recommendations.
+- 0.6.0 — extend SEO, model package costs and prices, identify keyword gaps.
+- 0.7.0 — compare revisions, experiments and attributed performance reports.
+- 0.8.0 — optional writing assistance and recommendations, subject to consent and privacy review.
+- 0.9.0 — stabilize security, accessibility, browser coverage and performance.
+- 1.0.0 — stable personal release after migration rehearsal, native testing and publisher review.

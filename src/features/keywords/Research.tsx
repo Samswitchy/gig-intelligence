@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Bookmark } from "lucide-react";
 import type { Controls } from "../../lib/storage";
-import { readCSV, exportCSV, score } from "../../lib/research";
+import { readCSV, exportCSV, estimate } from "../../lib/research";
 import { keywords } from "./mock";
 import { Trend } from "../../components/Trend";
 
@@ -25,17 +25,22 @@ export function Research({
   const [status, message] = useState("");
   const active = collections.find((c) => c.name === group);
   const rows = (custom ? imports : keywords)
-    .map((k) => ({ ...k, ...score(k) }))
+    .map((k) => ({
+      ...k,
+      ...(estimate(k) ?? { opportunity: null, difficulty: null }),
+    }))
     .filter(
       (k) =>
         k.name.toLowerCase().includes(query.toLowerCase().trim()) &&
         (!competition || k.competition === competition) &&
         (!onlySaved || saved.includes(k.name)) &&
         (!active || active.items.includes(k.name)) &&
-        k.opportunity >= minimum,
+        (k.opportunity === null ? minimum === 0 : k.opportunity >= minimum),
     )
     .sort((a, b) =>
-      finder ? b.opportunity - a.opportunity : b.volume - a.volume,
+      finder
+        ? (b.opportunity ?? -1) - (a.opportunity ?? -1)
+        : (b.volume ?? -1) - (a.volume ?? -1),
     );
   function download() {
     const a = document.createElement("a");
@@ -85,7 +90,7 @@ export function Research({
           <summary>Import authorized CSV</summary>
           <p className="my-2">
             Use only data you have permission to process. Export mock rows for a
-            template. Import replaces the previous file.
+            template. Use ? for unknowns. Import replaces the previous file.
           </p>
           <input
             type="file"
@@ -228,18 +233,26 @@ export function Research({
             </button>
           </div>
           <p>
-            {k.volume.toLocaleString()} searches · {k.growth}% growth ·{" "}
-            {k.competition} competition
+            {k.volume?.toLocaleString() ?? "Unknown"} searches ·{" "}
+            {k.growth === null ? "Unknown" : k.growth + "%"} growth ·{" "}
+            {k.competition ?? "Unknown"} competition
           </p>
+          <small>
+            {k.source.kind} · {k.source.reference} · Scores are estimates
+          </small>
           <div className="grid grid-cols-2 gap-2 text-xs">
             <b className="bg-slate-100 rounded-lg p-2">
-              Difficulty {k.difficulty}
+              Difficulty {k.difficulty ?? "—"}
             </b>
             <b className="bg-emerald-50 text-emerald-800 p-2 rounded-lg">
-              Opportunity {k.opportunity}
+              Opportunity {k.opportunity ?? "—"}
             </b>
           </div>
-          <Trend values={k.trend} label="Trend, oldest first" />
+          {k.trend ? (
+            <Trend values={k.trend} label="Trend, oldest first" />
+          ) : (
+            <p>Unknown trend</p>
+          )}
           <button className="primary" onClick={() => optimize(k.name)}>
             Use in Optimizer
           </button>

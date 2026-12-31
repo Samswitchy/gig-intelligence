@@ -1,6 +1,7 @@
 import Papa from "papaparse";
 import { z } from "zod";
 
+import { source, origin } from "./evidence.ts";
 const count = z.number().int().min(0).max(1e9);
 const name = z
   .string()
@@ -8,8 +9,9 @@ const name = z
   .min(1)
   .max(80)
   .refine((v) => !/^[-=+@＝＋－＠]|[\u0000-\u001f]/u.test(v));
-export const keyword = z.object({
+export const keyword = z.strictObject({
   name,
+  source: source.optional(),
   volume: count,
   growth: z.number().min(-100).max(100000),
   competition: z.enum(["Low", "Medium", "High"]),
@@ -22,22 +24,38 @@ export const rival = z.object({
   price: z.number().positive().max(1e7),
 });
 export const metric = z
-  .object({
+  .strictObject({
     date: z.iso.date(),
-    impressions: count,
-    clicks: count,
-    orders: count,
-    revenue: z.number().nonnegative().max(1e9),
+    source: source.optional(),
+    impressions: count.nullable(),
+    clicks: count.nullable(),
+    orders: count.nullable(),
+    revenue: z.number().nonnegative().max(1e9).nullable(),
   })
-  .refine((x) => x.clicks <= x.impressions && x.orders <= x.clicks);
+  .refine((x) =>
+    [x.impressions, x.clicks, x.orders, x.revenue].some((v) => v !== null),
+  );
 export type Metric = z.infer<typeof metric>;
 export function rates(m: Metric) {
-  const percent = (n: number, d: number) =>
-    d ? ((100 * n) / d).toFixed(1) + "%" : "—";
+  const percent = (n: number | null, d: number | null) =>
+    n !== null && d !== null && d > 0 ? ((100 * n) / d).toFixed(1) + "%" : "—";
   return {
     ctr: percent(m.clicks, m.impressions),
     conversion: percent(m.orders, m.clicks),
   };
+}
+export const partialKeyword = keyword.extend({
+  volume: keyword.shape.volume.nullable(),
+  growth: keyword.shape.growth.nullable(),
+  competition: keyword.shape.competition.nullable(),
+  trend: keyword.shape.trend.nullable(),
+  source,
+});
+export type ResearchKeyword = z.infer<typeof partialKeyword>;
+export function estimate(k: ResearchKeyword) {
+  const { volume, growth, competition, trend } = k;
+  if (volume === null || growth === null || competition === null) return null;
+  return score({ ...k, volume, growth, competition, trend: trend ?? [] });
 }
 export function score(k: Keyword) {
   const difficulty = { Low: 20, Medium: 50, High: 80 }[k.competition];
@@ -54,43 +72,56 @@ export function readCSV(text: string) {
     delimiter: ",",
     skipEmptyLines: "greedy",
   });
+  const columns = data.shift()?.map((x) => x.trim()) ?? [];
   if (
     errors.length ||
-    data
-      .shift()
-      ?.map((x) => x.trim())
-      .join(",") !== header ||
+    ![header, header + ",source"].some(
+      (h) => JSON.stringify(h.split(",")) === JSON.stringify(columns),
+    ) ||
     !data.length ||
     data.length > 500
   )
-    throw Error("Use the five template columns and 1–500 rows.");
+    throw Error(
+      "Use the five template columns, optional source, and 1–500 rows.",
+    );
   const seen = new Set<string>();
+  const evidence = origin("imported", "CSV", new Date().toISOString());
   return data.map((row, i) => {
-    const [name, volume, growth, competition, trend] = row.map((x) => x.trim());
+    const [name, volume, growth, competition, trend, kind] = row.map((x) =>
+      x.trim(),
+    );
     const number = (s: string) => (/^-?\d+(\.\d+)?$/.test(s) ? Number(s) : NaN);
-    const parsed = keyword.safeParse({
+    const parsed = partialKeyword.safeParse({
+      source:
+        kind === "mock" ? origin("mock", "CSV", evidence.recordedAt) : evidence,
       name,
-      volume: number(volume),
-      growth: number(growth),
-      competition,
-      trend: trend?.split("|").map(number),
+      volume: volume === "?" ? null : number(volume),
+      growth: growth === "?" ? null : number(growth),
+      competition: competition === "?" ? null : competition,
+      trend: trend === "?" ? null : trend?.split("|").map(number),
     });
     const id = name.toLowerCase();
-    if (row.length !== 5 || !parsed.success || seen.has(id))
+    if (
+      row.length !== columns.length ||
+      (kind !== undefined && kind !== "mock" && kind !== "imported") ||
+      !parsed.success ||
+      seen.has(id)
+    )
       throw Error("Invalid or duplicate keyword at record " + (i + 1));
     seen.add(id);
     return parsed.data;
   });
 }
-export function exportCSV(rows: Keyword[]) {
+export function exportCSV(rows: ResearchKeyword[]) {
   return Papa.unparse([
-    header.split(","),
+    [...header.split(","), "source"],
     ...rows.map((k) => [
       k.name,
-      k.volume,
-      k.growth,
-      k.competition,
-      k.trend.join("|"),
+      k.volume ?? "?",
+      k.growth ?? "?",
+      k.competition ?? "?",
+      k.trend?.join("|") ?? "?",
+      k.source.kind === "mock" ? "mock" : "imported",
     ]),
   ]);
 }

@@ -21,30 +21,33 @@ export function KeywordRows({
       {rows.map((k) => (
         <div key={k.name} className="row flex items-center gap-3">
           <div className="flex-1">
-            <b>{k.name}</b>
+            <b>{k.name}</b> · {k.source.kind}
             <small>
-              {k.volume.toLocaleString("en-US")} searches · {k.competition}{" "}
-              competition
+              {k.volume?.toLocaleString("en-US") ?? "Unknown"} searches ·{" "}
+              {k.competition ?? "Unknown"} competition
             </small>
           </div>
-          <svg className="spark" width="56" height="24" aria-hidden>
-            <polyline
-              points={k.trend
-                .map((v, i) =>
-                  [
-                    (i * 54) / (k.trend.length - 1),
-                    23 - (v * 21) / Math.max(1, ...k.trend),
-                  ].join(","),
-                )
-                .join(" ")}
-              stroke="#009b72"
-              strokeWidth="2"
-              fill="none"
-            />
-          </svg>
+          {k.trend && (
+            <svg className="spark" width="56" height="24" aria-hidden>
+              <polyline
+                points={k.trend
+                  .map((v, i) =>
+                    [
+                      (i * 54) / (k.trend!.length - 1),
+                      23 - (v * 21) / Math.max(1, ...k.trend!),
+                    ].join(","),
+                  )
+                  .join(" ")}
+                stroke="#009b72"
+                strokeWidth="2"
+                fill="none"
+              />
+            </svg>
+          )}
           <b className="text-emerald-700 text-xs">
-            {k.growth > 0 ? "+" : ""}
-            {k.growth}%
+            {k.growth === null
+              ? "—"
+              : (k.growth > 0 ? "+" : "") + k.growth + "%"}
           </b>
           <button
             aria-label={"Bookmark " + k.name}

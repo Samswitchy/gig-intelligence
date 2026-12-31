@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { Controls, Workspace } from "../../lib/storage";
 import { metric, rates, type Metric } from "../../lib/research";
+import { origin } from "../../lib/evidence";
 import { Trend } from "../../components/Trend";
 const labels = {
   impressions: "Impressions",
@@ -26,7 +27,8 @@ export function History({
     <details className="space-y-3">
       <summary>Performance · {rows.length} days</summary>
       <p>
-        Enter daily totals from your own analytics. Missing days are skipped.
+        Enter daily totals from your own analytics. Leave unknown totals blank.
+        Orders can come from earlier clicks. Ratios are same-day estimates.
       </p>
       <form
         className="space-y-3"
@@ -34,12 +36,22 @@ export function History({
           e.preventDefault();
           const form = new FormData(e.currentTarget);
           const result = metric.safeParse({
+            source: origin(
+              "observed",
+              "Manual totals",
+              new Date().toISOString(),
+            ),
             date: form.get("date"),
-            ...Object.fromEntries(fields.map((k) => [k, Number(form.get(k))])),
+            ...Object.fromEntries(
+              fields.map((k) => [
+                k,
+                form.get(k) === "" ? null : Number(form.get(k)),
+              ]),
+            ),
           });
           if (!result.success)
             return report(
-              "Check the date and totals. Orders cannot exceed clicks, and clicks cannot exceed impressions.",
+              "Check the date and totals. Enter at least one nonnegative total.",
             );
           const entry = result.data;
           if (
@@ -66,7 +78,6 @@ export function History({
               {labels[k]}
               <input
                 type="number"
-                required
                 name={k}
                 min="0"
                 step={k === "revenue" ? ".01" : "1"}
@@ -90,20 +101,31 @@ export function History({
               </option>
             ))}
           </select>
-          <Trend
-            values={rows.map((r) => r[field])}
-            label={labels[field] + " by recorded day"}
-          />
+          {rows.some((r) => r[field] !== null) ? (
+            <Trend
+              values={rows.flatMap((r) =>
+                r[field] === null ? [] : [r[field]],
+              )}
+              label={labels[field] + " by known day"}
+            />
+          ) : (
+            <p>No known values.</p>
+          )}
           {rows
             .slice()
             .reverse()
             .map((r) => (
               <div key={r.date} className="border-t border-slate-200 pt-2">
                 <b>
-                  {r.date} · ${r.revenue.toFixed(2)}
+                  {r.date} ·{" "}
+                  {r.revenue === null
+                    ? "Unknown revenue"
+                    : "$" + r.revenue.toFixed(2)}
                 </b>
                 <p>
-                  {r.impressions} views · {r.clicks} clicks · {r.orders} orders
+                  {r.impressions ?? "Unknown"} impressions ·{" "}
+                  {r.clicks ?? "Unknown"} clicks · {r.orders ?? "Unknown"}{" "}
+                  orders
                 </p>
                 <p>
                   CTR {rates(r).ctr} · Conversion {rates(r).conversion}

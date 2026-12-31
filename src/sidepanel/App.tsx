@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import {
   Menu,
   Settings,
@@ -12,15 +12,17 @@ import {
   X,
   Trash2,
 } from "lucide-react";
-import { load, save, type Workspace } from "../lib/storage";
+import { Backup } from "../components/Backup";
+import { emptyBuffer, Conflict } from "../lib/workspace";
+import { store, type Patch, type Workspace } from "../lib/storage";
 import { Dashboard, KeywordRows } from "../components/Dashboard";
 import { keywords } from "../features/keywords/mock";
 import { Compare } from "../features/competitors/Compare";
 import { Research } from "../features/keywords/Research";
 import { History } from "../features/performance/History";
-import { score } from "../lib/research";
+import { estimate } from "../lib/research";
 import { Optimizer } from "../features/seo-analyzer/Optimizer";
-import { blank, analyze } from "../features/seo-analyzer/checks";
+import { type Draft, analyze } from "../features/seo-analyzer/checks";
 
 const pages = {
   Dashboard: LayoutDashboard,
@@ -39,21 +41,89 @@ export function App() {
   const [menu, setMenu] = useState(false);
 
   const [onlySaved, setOnlySaved] = useState(false);
-  const [draft, setDraft] = useState(blank);
-  const [editing, setEditing] = useState<string>();
+  const [saving, setSaving] = useState(false);
+  const pending = useRef(Promise.resolve());
+  const failed = useRef(false);
+  const sequence = useRef(0);
   useEffect(() => {
-    load()
+    store
+      .load()
       .then(setData)
-      .catch(() => setError("Cannot read local data. Reload to retry."));
+      .catch(() =>
+        setError("Cannot load this workspace. Retry or recover below."),
+      );
   }, []);
-  if (!data) return <p role="status">{error || "Loading workspace…"}</p>;
-  const { saved, gigs, compact, month } = data;
-  function update(patch: Partial<Workspace>) {
-    const next = { ...data!, ...patch };
-    setData(next);
-    save(next)
-      .then(() => setError(""))
-      .catch(() => setError("Changes could not be saved locally."));
+  if (!data)
+    return (
+      <main className="shell py-6">
+        <p role="status">{error || "Loading workspace…"}</p>
+        {error && (
+          <>
+            <button onClick={() => location.reload()}>Retry</button>
+            <Backup recovery />
+          </>
+        )}
+      </main>
+    );
+  const {
+    saved,
+    gigs,
+    compact,
+    month,
+    buffer: { draft, editing },
+  } = data;
+  function update(patch: Patch) {
+    const base = data!;
+    if (failed.current) return;
+    const seq = ++sequence.current;
+    setSaving(true);
+    setData({ ...base, ...patch });
+    pending.current = pending.current
+      .then(async () => {
+        if (failed.current) return;
+        const next = await store.commit(base, patch);
+        if (sequence.current === seq) {
+          setData(next);
+          setSaving(false);
+        }
+      })
+      .catch((reason) => {
+        failed.current = true;
+        setSaving(false);
+        setError(
+          (reason instanceof Conflict
+            ? "Another panel changed the same data."
+            : "Storage write failed.") +
+            " Saving paused. Export this local copy and reload before continuing.",
+        );
+      });
+  }
+  function setDraft(next: Draft) {
+    update({ buffer: { draft: next, editing } });
+  }
+  function switchDraft(id: string | null, next: Draft) {
+    const original = gigs.find((g) => g.id === editing)?.title;
+    const dirty = editing
+      ? gigs.some(
+          (g) =>
+            g.id === editing &&
+            (original !== draft.title ||
+              g.keyword !== draft.keyword ||
+              g.description !== draft.description),
+        )
+      : !!(draft.title || draft.keyword || draft.description);
+    if (dirty && !confirm("Discard current optimizer edits?")) return;
+    update({
+      buffer: {
+        editing: id,
+        draft: {
+          title: next.title,
+          keyword: next.keyword,
+          description: next.description,
+        },
+      },
+    });
+    go("Gig Optimizer");
   }
   function go(next: Page) {
     setPage(next);
@@ -64,7 +134,9 @@ export function App() {
   }
 
   const source = data.custom ? data.imports : keywords;
-  const rows = [...source].sort((a, b) => b.growth - a.growth).slice(0, 4);
+  const rows = [...source]
+    .sort((a, b) => (b.growth ?? -Infinity) - (a.growth ?? -Infinity))
+    .slice(0, 4);
   return (
     <div
       className={compact ? "compact" : ""}
@@ -88,7 +160,11 @@ export function App() {
           <b className="brand">Gig Intelligence</b>
           {["Keywords", "Opportunities", "Dashboard"].includes(page) && (
             <span className="badge">
-              {data.custom ? "Imported" : "Mock data"}
+              {data.custom
+                ? source.some((k) => k.source.kind === "mock")
+                  ? "CSV · mock"
+                  : "Imported"
+                : "Mock data"}
             </span>
           )}
           <button aria-label="Open settings" onClick={() => go("Settings")}>
@@ -114,6 +190,15 @@ export function App() {
         </nav>
         <main className="space-y-4 py-6">
           <h1>{page}</h1>
+          {saving && <p role="status">Saving…</p>}
+          {error && (
+            <>
+              <Backup pendingCopy data={data} />
+              <button className="link" onClick={() => location.reload()}>
+                Reload stored workspace
+              </button>
+            </>
+          )}
           {error && (
             <p role="alert" className="text-red-700">
               {error}
@@ -126,7 +211,8 @@ export function App() {
               count={source.filter((k) => saved.includes(k.name)).length}
               imported={data.custom ? source.length : 0}
               opportunityCount={
-                source.filter((k) => score(k).opportunity >= 60).length
+                source.filter((k) => (estimate(k)?.opportunity ?? -1) >= 60)
+                  .length
               }
               open={(p, only) => {
                 go(p);
@@ -142,6 +228,12 @@ export function App() {
               initialSaved={onlySaved}
               finder={page === "Opportunities"}
               optimize={(phrase) => {
+                if (
+                  draft.keyword &&
+                  draft.keyword !== phrase &&
+                  !confirm("Replace the optimizer keyword?")
+                )
+                  return;
                 setDraft({ ...draft, keyword: phrase });
                 go("Gig Optimizer");
               }}
@@ -167,6 +259,9 @@ export function App() {
             </>
           )}
           {page === "Competitors" && <Compare data={data} update={update} />}
+          {page === "Gig Optimizer" && !saving && !error && (
+            <small>Draft saved locally</small>
+          )}
           {page === "Gig Optimizer" && (
             <Optimizer
               draft={draft}
@@ -181,12 +276,11 @@ export function App() {
                   id: editing ?? crypto.randomUUID(),
                 };
                 update({
+                  buffer: emptyBuffer,
                   gigs: editing
                     ? gigs.map((g) => (g.id === editing ? gig : g))
                     : [gig, ...gigs],
                 });
-                setDraft(blank);
-                setEditing(undefined);
                 go("My Gigs");
               }}
             />
@@ -204,9 +298,7 @@ export function App() {
                     <button
                       className="text-left break-all"
                       onClick={() => {
-                        setDraft(g);
-                        setEditing(g.id);
-                        go("Gig Optimizer");
+                        switchDraft(g.id, g);
                       }}
                     >
                       {g.title}
@@ -221,11 +313,10 @@ export function App() {
                           )
                         )
                           return;
-                        if (editing === g.id) {
-                          setEditing(undefined);
-                          setDraft(blank);
-                        }
-                        update({ gigs: gigs.filter((x) => x !== g) });
+                        update({
+                          ...(editing === g.id ? { buffer: emptyBuffer } : {}),
+                          gigs: gigs.filter((x) => x !== g),
+                        });
                       }}
                     >
                       <Trash2 size={18} />
@@ -237,9 +328,7 @@ export function App() {
               <button
                 className="primary"
                 onClick={() => {
-                  setDraft(blank);
-                  setEditing(undefined);
-                  go("Gig Optimizer");
+                  switchDraft(null, emptyBuffer.draft);
                 }}
               >
                 New gig
@@ -248,6 +337,7 @@ export function App() {
           )}
           {page === "Settings" && (
             <section className="card row space-y-4">
+              {!saving && !error && <Backup data={data} />}
               <h2>Display</h2>
               <label>
                 <input

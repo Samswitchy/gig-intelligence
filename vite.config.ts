@@ -1,4 +1,5 @@
 import { defineConfig } from "vite";
+import { readdirSync } from "node:fs";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 
@@ -9,11 +10,17 @@ export default defineConfig({
     {
       name: "watch-extension-assets",
       buildStart() {
-        this.addWatchFile("public/manifest.json");
-        this.addWatchFile("public/background.js");
+        for (const asset of readdirSync("public"))
+          this.addWatchFile("public/" + asset);
       },
     },
   ],
   base: "./",
-  server: { port: 5173, strictPort: true },
+  server: {
+    watch: process.env.GIG_POLL
+      ? { usePolling: true, interval: 500 }
+      : undefined,
+    port: 5173,
+    strictPort: true,
+  },
 });

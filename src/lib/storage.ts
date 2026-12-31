@@ -1,53 +1,59 @@
-import { z } from "zod";
-import { keyword, rival, metric } from "./research";
-import { blank } from "../features/seo-analyzer/checks";
-const gig = z.object({
-  id: z.string(),
-  title: z.string(),
-  description: z.string(),
-  keyword: z.string(),
-  history: z.array(metric).default([]),
-});
-const schema = z.object({
-  saved: z.array(z.string()),
-  compact: z.boolean(),
-  month: z.boolean(),
-  gigs: z.array(
-    z.union([
-      z
-        .string()
-        .transform((title) => ({
-          ...blank,
-          title,
-          id: crypto.randomUUID(),
-          history: [],
-        })),
-      gig,
-    ]),
-  ),
-  imports: z.array(keyword).default([]),
-  custom: z.boolean().default(false),
-  collections: z
-    .array(z.object({ name: z.string(), items: z.array(z.string()) }))
-    .default([]),
-  rivals: z.array(rival).default([]),
-});
-export type Workspace = z.output<typeof schema>;
-const key = "gigWorkspaceV1";
+import {
+  migrate,
+  merge,
+  schema,
+  Conflict,
+  type Workspace,
+  type Patch,
+} from "./workspace.ts";
+export type { Workspace, Patch };
+export type Controls = { data: Workspace; update: (patch: Patch) => void };
+export const key = "gigWorkspaceV1";
+export interface Backend {
+  read: () => Promise<unknown>;
+  write: (value: Workspace) => Promise<void>;
+  lock: <T>(task: () => Promise<T>) => Promise<T>;
+}
 const local = globalThis.chrome?.storage?.local;
-export async function load(): Promise<Workspace> {
-  const data = local
-    ? (await local.get(key))[key]
-    : JSON.parse(localStorage.getItem(key) ?? "null");
-  return schema.parse(
-    data ?? { saved: [], compact: false, month: false, gigs: [] },
-  );
-}
-export async function save(data: Workspace) {
-  if (local) await local.set({ [key]: data });
-  else localStorage.setItem(key, JSON.stringify(data));
-}
-export type Controls = {
-  data: Workspace;
-  update: (patch: Partial<Workspace>) => void;
+const browser: Backend = {
+  async read() {
+    return local
+      ? (await local.get(key))[key]
+      : (localStorage.getItem(key) ?? undefined);
+  },
+  async write(value) {
+    if (local) await local.set({ [key]: value });
+    else localStorage.setItem(key, JSON.stringify(value));
+  },
+  lock: (task) => navigator.locks.request(key, task),
 };
+function decode(value: unknown) {
+  return typeof value === "string" && !local ? JSON.parse(value) : value;
+}
+export function repository(io: Backend) {
+  return {
+    raw: io.read,
+    load: () =>
+      io.lock(async () => {
+        const raw = decode(await io.read());
+        const data = migrate(raw);
+        if (!(raw && typeof raw === "object" && "version" in raw))
+          await io.write(data);
+        return data;
+      }),
+    commit: (base: Workspace, patch: Patch) =>
+      io.lock(async () => {
+        const current = schema.parse(decode(await io.read()));
+        const next = merge(base, patch, current);
+        await io.write(next);
+        return next;
+      }),
+    replace: (expected: unknown, replacement: Workspace) =>
+      io.lock(async () => {
+        if (JSON.stringify(await io.read()) !== JSON.stringify(expected))
+          throw new Conflict();
+        await io.write(schema.parse(replacement));
+      }),
+  };
+}
+export const store = repository(browser);

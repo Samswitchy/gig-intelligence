@@ -22,3 +22,10 @@ data from chrome.storage.local. Do not commit dist or node_modules.
 Run npm test for optimizer, research, import and performance regressions.
 Keep manual observations and imports separate from fixtures. Review PRIVACY.md
 and store/RELEASE.md before any distribution or permission change.
+
+Work on a dedicated phase branch and prepare a PR. Never push to main without explicit approval.
+Review docs/ARCHITECTURE.md and docs/DATA_MODEL.md before schema edits.
+Keep engines React-independent. Preserve nulls, provenance, migrations and the
+locked read-merge-write boundary. Require confirmation for destructive actions.
+Use only synthetic fixtures. Never commit backups, credentials or personal data.
+Run tests/browser.py against a fresh build where Chromium is available.
