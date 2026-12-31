@@ -1,0 +1,7 @@
+body { font: 16px system-ui, sans-serif; background: #f6faf8; color: #123b32; }
+main { max-width: 26rem; margin: auto; padding: 2rem 1rem; }
+strong { color: #087651; letter-spacing: .14em; font-size: .8rem; }
+h1 { margin: .25rem 0 2rem; letter-spacing: -.04em; }
+h2 { font-size: .9rem; color: #526c64; }
+ul { padding: 0; list-style: none; }
+li { border-top: 1px solid #cfdfd8; padding: 1rem 0; font-weight: 600; }

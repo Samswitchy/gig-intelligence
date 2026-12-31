@@ -1,0 +1,7 @@
+{
+  "manifest_version": 3,
+  "name": "Fiverr Gig Intelligence",
+  "version": "0.1.0",
+  "permissions": ["sidePanel"],
+  "side_panel": { "default_path": "index.html" }
+}
