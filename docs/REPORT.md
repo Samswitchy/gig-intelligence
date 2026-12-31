@@ -1,32 +1,15 @@
-# Gig Intelligence 0.4.0 review report
+# 0.4.1 implementation report
 
-## Baseline and reference
+## Findings and changes
 
-The clean branch started at d1d216e, matching origin/main and the 0.3 manifest. All 21 existing tests, standalone TypeScript check, production build and nine-file package verification passed on Linux. The [earlier report](REPORT-v0.3.md) records the preceding audit.
+The 0.4.0 dashboard hardcoded volume and growth. App and keyword research selected fixtures without an import, and competitor comparison used examples without profiles. These fallbacks are removed. The optional Settings demo renders a separate read-only dashboard until reload. Historical CSV rows marked mock remain in backups and cannot feed production estimates. Legacy unlabeled CSV provenance cannot be recovered.
 
-The 0.3 generic observation type was disconnected from stored sessions. Competitors lacked stable marketplace identity, explicit review scope and tag history. Pricing could compare unlike services, and open panels did not subscribe to changes. Whole-workspace writes, browser quota, asynchronous closure and native MV3 testing remain important constraints.
+App and Dashboard share the active session with the workspace, Keywords, Competitors and Opportunities. Observed tag transfers preserve draft text. The market model, provider, Capture and engine add explicit starting prices, reviewed context, quartiles and a sample completeness heuristic. Existing schema 4 records need no rewrite. See DATA_MODEL.md for downgrade risks and SCORING.md for limits.
 
-Reference review was limited to archive inventory, manifest description and popup labels for sorting, keyword, seller and engagement functionality. No archive code ran and no reference assets, source, branding, identifiers or integrations were included.
-
-## Changes by area
-
-- src/features/market/model.ts and provider.ts define session interchange, snapshot validation, manual observations, reviewed fragments and authorized JSON import. engine.ts calculates distinct-listing tags, clusters, overlap, gaps, scoped quantiles, evidence coverage and comparable historical deltas. See [formulas](SCORING.md).
-- src/features/market/Workspace.tsx, Capture.tsx and Indicators.tsx add session management, quick review, sorting, price selection, filtering, sample summaries and observation history. src/features/competitors/Compare.tsx and src/lib/evidence.ts extend local profiles and separate the overview from same-scope price comparisons.
-- src/lib/workspace.ts, src/lib/storage.ts, src/sidepanel/App.tsx and style.css integrate migrations, storage notifications, navigation and small-screen controls. See [architecture](ARCHITECTURE.md).
-- package.json, package-lock.json and public/manifest.json set version 0.4.0. No new runtime dependencies. scripts/package.mjs verifies release version, asset paths and the permission boundary.
-- tests/market.test.mjs, tests/chrome-storage.test.mjs, tests/storage.test.mjs, tests/browser.py and synthetic HTML files in tests/fixtures cover data and browser workflows.
-- README.md, AGENTS.md, PRIVACY.md, .gitignore, store/RELEASE.md and docs cover operations, privacy, product requirements, design, scoring, verification and roadmap.
+Context, page and quick implement URL review and optional temporary display. Manual input, a single copied selection, authorized research JSON and keyword CSV remain the data providers. Users must verify the displayed count, unit, gig URLs and licensing. There is no authorized live metrics feed. The manifest and packaging allowlist add activeTab for temporary URL review and scripting for badge placement. No persistent hosts, registered content scripts or external requests were added.
 
 ## Verification
 
-- 32 tests passed, zero failures. These include migration, restore, concurrent sessions, nulls and zeros, seller and listing deduplication, ambiguous tiers, review scope, confidence preservation, malformed imports, old scoring and performance. The Chrome adapter test uses an in-memory API double.
-- Strict TypeScript, Vite production build and release/gig-intelligence-0.4.0.zip verification passed. Nine files were checked.
-- The production preview passed tests/browser.py in Linux Chromium. It exercised the legacy flows, narrow layout, live second-tab updates, recovery, synthetic fragments, missing fields, a zero queue, a scoped package, saved sessions, invalid JSON rejection and reimport. No HTTPS request was attempted during the fragment flow. The first expanded run encountered an intentionally paused second tab after the corruption test. The final test checks that warning and reloads before testing synchronization.
+Node 24 npm run package passed 36 tests including migration, merge, restore, evidence, URL normalization and mock exclusion. TypeScript, Vite production build and ZIP verification passed with nine packaged files. The Chromium production preview passed tests/browser.py with synthetic data, including demo isolation, draft and performance persistence, observation review, unknown and zero values, optimizer transfer, simulated Chrome tab changes and the serialized badge renderer on a fixture. Chrome APIs were simulated for that workflow.
 
-## Migration, permissions and limits
-
-Export a private backup before upgrading. Close old panels. Schema 3 validates before a locked write to schema 4 that retains original records and adds empty sessions. Settings accepts both backup versions. Session files transfer one sample and preserve snapshot provenance. Confirmed restore changes the workspace epoch. See [schema](DATA_MODEL.md) and [recovery](SECURITY.md).
-
-Only sidePanel and storage remain. No live page reader, content script, remote feed, private API or automated collection. Use permitted, reviewed input. A selection parser cannot infer arbitrary layouts or independently establish authorization. Stable IDs, comparable scopes, accurate timestamps and honest confidence depend on the user. Tag counts, queues and limited samples cannot establish demand, sales or rank. Clustering is lexical. Session limits and local quota apply. Save observations explicitly before leaving the entry form.
-
-Installed Chrome behavior is unverified here because the managed browser blocks unpacked extensions. Follow the [Windows Chrome checklist](DEVELOPMENT.md) for upgrade, restart, toolbar, actual Chrome storage, panel resizing and permissions. Release and merge remain separate review decisions.
+Managed browser policy prevented native unpacked verification. Action grants, extension storage, real marketplace layout compatibility and native control behavior remain unverified. Quick View relies on matching article links or a gig heading, may shift layout and may require re-enabling after dynamic rendering. Public route detection is heuristic. No live Fiverr testing was performed. Follow the Windows procedure in DEVELOPMENT.md before release.

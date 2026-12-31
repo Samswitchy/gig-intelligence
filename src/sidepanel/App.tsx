@@ -17,12 +17,12 @@ import { Backup } from "../components/Backup";
 import { emptyBuffer, Conflict } from "../lib/workspace";
 import { MarketWorkspace } from "../features/market/Workspace";
 import { subscribe, store, type Patch, type Workspace } from "../lib/storage";
-import { Dashboard, KeywordRows } from "../components/Dashboard";
-import { keywords } from "../features/keywords/mock";
+import { Dashboard } from "../components/Dashboard";
+import { Context } from "../features/market/Context";
 import { Compare } from "../features/competitors/Compare";
 import { Research } from "../features/keywords/Research";
 import { History } from "../features/performance/History";
-import { estimate } from "../lib/research";
+
 import { Optimizer } from "../features/seo-analyzer/Optimizer";
 import { type Draft, analyze } from "../features/seo-analyzer/checks";
 
@@ -43,7 +43,8 @@ export function App() {
   const [page, setPage] = useState<Page>("Dashboard");
   const [menu, setMenu] = useState(false);
 
-  const [onlySaved, setOnlySaved] = useState(false);
+  const [demo, setDemo] = useState(false);
+  const [id, select] = useState("");
   const [saving, setSaving] = useState(false);
   const pending = useRef(Promise.resolve());
   const failed = useRef(false);
@@ -97,7 +98,7 @@ export function App() {
     saved,
     gigs,
     compact,
-    month,
+
     buffer: { draft, editing },
   } = data;
   function update(patch: Patch) {
@@ -157,14 +158,20 @@ export function App() {
     setPage(next);
     setMenu(false);
 
-    setOnlySaved(false);
     window.scrollTo(0, 0);
   }
 
-  const source = data.custom ? data.imports : keywords;
-  const rows = [...source]
-    .sort((a, b) => (b.growth ?? -Infinity) - (a.growth ?? -Infinity))
-    .slice(0, 4);
+  const current = data.sessions.find((s) => s.id === id) ?? data.sessions[0];
+  const optimize = (phrase: string) => {
+    if (
+      draft.keyword &&
+      draft.keyword !== phrase &&
+      !confirm("Replace the optimizer keyword?")
+    )
+      return;
+    setDraft({ ...draft, keyword: phrase });
+    go("Gig Optimizer");
+  };
   return (
     <div
       className={compact ? "compact" : ""}
@@ -186,15 +193,7 @@ export function App() {
             <ChartNoAxesCombined size={21} />
           </span>
           <b className="brand">Gig Intelligence</b>
-          {["Keywords", "Opportunities", "Dashboard"].includes(page) && (
-            <span className="badge">
-              {data.custom
-                ? source.some((k) => k.source.kind === "mock")
-                  ? "CSV · mock"
-                  : "Imported"
-                : "Mock data"}
-            </span>
-          )}
+          {demo && page === "Dashboard" && <span className="badge">Demo</span>}
           <button aria-label="Open settings" onClick={() => go("Settings")}>
             <Settings size={20} />
           </button>
@@ -238,23 +237,34 @@ export function App() {
               {error}
             </p>
           )}
+          {["Dashboard", "Research Workspace"].includes(page) &&
+            !(demo && page === "Dashboard") && (
+              <Context
+                current={current}
+                update={update}
+                data={data}
+                select={select}
+              />
+            )}
           {page === "Research Workspace" && (
-            <MarketWorkspace data={data} update={update} />
+            <MarketWorkspace
+              data={data}
+              update={update}
+              id={id}
+              select={select}
+            />
           )}
-          {page === "Dashboard" && (
+          {["Dashboard", "Keywords", "Competitors", "Opportunities"].includes(
+            page,
+          ) && (
             <Dashboard
-              month={month}
-              setMonth={(month) => update({ month })}
-              count={source.filter((k) => saved.includes(k.name)).length}
-              imported={data.custom ? source.length : 0}
-              opportunityCount={
-                source.filter((k) => (estimate(k)?.opportunity ?? -1) >= 60)
-                  .length
-              }
-              open={(p, only) => {
-                go(p);
-                setOnlySaved(!!only);
-              }}
+              page={page}
+              demo={demo && page === "Dashboard"}
+              current={current}
+              sessions={data.sessions}
+              select={select}
+              optimize={optimize}
+              open={() => go("Research Workspace")}
             />
           )}
           {(page === "Keywords" || page === "Opportunities") && (
@@ -262,38 +272,10 @@ export function App() {
               key={page}
               data={data}
               update={update}
-              initialSaved={onlySaved}
+              initialSaved={false}
               finder={page === "Opportunities"}
-              optimize={(phrase) => {
-                if (
-                  draft.keyword &&
-                  draft.keyword !== phrase &&
-                  !confirm("Replace the optimizer keyword?")
-                )
-                  return;
-                setDraft({ ...draft, keyword: phrase });
-                go("Gig Optimizer");
-              }}
+              optimize={optimize}
             />
-          )}
-          {page === "Dashboard" && (
-            <>
-              <KeywordRows
-                rows={rows}
-                saved={saved}
-                toggle={(name) =>
-                  update({
-                    saved: saved.includes(name)
-                      ? saved.filter((s) => s !== name)
-                      : [...saved, name],
-                  })
-                }
-              />
-              <p className="text-xs">
-                Keyword searches and growth compare the last 30 days with the
-                previous 30 days.
-              </p>
-            </>
           )}
           {page === "Competitors" && <Compare data={data} update={update} />}
           {page === "Gig Optimizer" && !saving && !error && (
@@ -376,6 +358,14 @@ export function App() {
             <section className="card row space-y-4">
               {!saving && !error && <Backup data={data} />}
               <h2>Display</h2>
+              <label>
+                <input
+                  type="checkbox"
+                  checked={demo}
+                  onChange={(e) => setDemo(e.target.checked)}
+                />{" "}
+                Demo dashboard (fictional, read-only until reload)
+              </label>
               <label>
                 <input
                   type="checkbox"

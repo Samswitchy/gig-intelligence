@@ -1,8 +1,8 @@
 # Gig Intelligence
 
-A React and TypeScript Chrome side panel for researching keywords with mock or authorized CSV data, comparing service prices, drafting gigs and tracking daily performance. No account, network integration, scraping, or private API is involved.
+A React and TypeScript Chrome side panel for researching keywords with reviewed observations or authorized imports, comparing service prices, drafting gigs and tracking daily performance. No account, network integration, scraping, or private API is involved.
 
-## 0.4.0 data safety
+## 0.4.1 data safety
 
 Close earlier panels before upgrading. The extension migrates valid legacy data on first use. Wait for autosave to complete before closing the optimizer. Use Settings to export a private JSON backup and to restore it after confirmation. A failed load offers raw recovery. Never commit personal exports.
 
@@ -41,13 +41,13 @@ Build runs type checking again and produces a self-contained Manifest V3 package
 
 ## Smoke test
 
-Bookmark Logo design, change the chart period, check Saved only in Keywords and browse Opportunities and Competitors. In Gig Optimizer enter “I will create a custom logo design” and save it. Enable compact rows in Settings. Reload and verify the bookmark, period, title in My Gigs and compact preference. Select a title to reuse it or use its trash button to remove it.
+Import a permitted CSV and bookmark a keyword. Save a draft and enable compact rows. Reload and check the saved keyword, draft and preferences.
 
 ## Architecture
 
-- Chrome loads public/background.js to configure the toolbar action. public/manifest.json declares only sidePanel and storage. No host permissions or content scripts are used.
-- index.html loads src/sidepanel/main.ts. App.tsx controls navigation, drafts and workspace updates. Tailwind CSS and style.css handle layout. Dashboard.tsx contains the chart and shared keyword rows.
-- src/features holds fictional keyword and competitor fixtures and local SEO checklist rules. Opportunities default to a minimum score of 60. Dashboard chart figures are independent examples. The period selector only affects that chart. Keyword metrics always cover 30 days.
+- Chrome loads public/background.js to configure the toolbar action. public/manifest.json declares sidePanel, storage, activeTab and scripting. No host permissions or content scripts are used.
+- index.html loads src/sidepanel/main.ts. App.tsx controls navigation, drafts and workspace updates. Tailwind CSS and style.css handle layout. Dashboard.tsx presents the selected research sample.
+- Demo fixtures appear only on the read-only dashboard enabled in Settings. Reloading clears demo mode. Only imported keyword rows can enter the score filter.
 - src/lib/storage.ts validates and loads gigWorkspaceV1 before enabling edits. Changes update the UI immediately and write a complete snapshot to chrome.storage.local. Failed saves display a warning. The standalone preview has separate data. Navigation resets on reload. Web Locks serialize cooperating panels. Conflicting edits pause saving. There is no cloud sync or encryption layer.
 
 The checklist cannot predict ranking or publish gigs. Editing an existing gig updates its saved draft. See the development guide for browser automation.
@@ -71,7 +71,7 @@ Logo design,12800,24,High,2|5|4|7|6|10|9|13,mock
 
 Use ? for unknown metrics. The optional source column accepts mock or imported. Legacy five-column files are treated as imported, with no independent verification. Use 1–500 unique names, up to 80 characters each, and a maximum file size of 500,000 bytes. Enter 30-day searches, percent change against the prior 30 days without a percent sign, Low/Medium/High competition, and 2–60 nonnegative integers at consistent intervals from oldest to newest. Quote names containing commas. Use only data you own or are licensed to analyze. Validate the source yourself. No account credentials are requested. No automatic Fiverr feed is connected.
 
-A successful import replaces the prior dataset after confirmation. Export the filtered rows first if you need a copy. The dashboard shows a summary instead of the fictional aggregate chart in imported mode. Bookmarks and collections match exact keyword names across datasets. Create a collection, tick it under each desired result, then select the collection to filter. Export includes the five raw columns and source label. Selecting a phrase replaces the current optimizer target and leaves title and description intact.
+A successful import replaces the prior dataset after confirmation. Export the filtered rows first if you need a copy. The dashboard summarizes research sessions. Rows marked mock stay excluded from production and filtered exports. Bookmarks and collections match exact keyword names across datasets. Create a collection, tick it under each desired result, then select the collection to filter. Export includes the five raw columns and source label. Selecting a phrase replaces the current optimizer target and leaves title and description intact.
 
 src/lib/research.ts validates files and calculates scores. Difficulty maps Low, Medium and High to 20, 50 and 80. Demand is volume divided by 100. Momentum is 50 plus growth percentage. Bound each component to 0–100. Opportunity rounds 40% demand + 40% inverse difficulty + 20% momentum, with zero for no searches. The finder sorts by this estimate. Long-tail ideas use templates. Neither scores nor ideas establish actual demand.
 
@@ -101,3 +101,9 @@ Listing reviews: 12
 5. Export session JSON to transfer an individual sample. Import accepts authorized gig-research-v1 files, up to 12 MB, with a new session ID. Duplicate IDs are rejected. A full workspace backup in Settings includes every session. Keep both kinds of JSON private.
 
 See [market calculations](docs/SCORING.md) and [native verification](docs/DEVELOPMENT.md). Seller tags and queue observations do not establish buyer search demand or sales.
+
+## Review a marketplace page in 0.4.1
+
+Click the toolbar icon on a permitted public Fiverr page and choose **Review active tab**. Alternatively open **Review a public URL manually**. Check the cleaned URL, choose **Start session from this page**, verify the keyword and enter the service scope. Transcribe a visible count only when its unit is clear. Confirm to save. Add individual reviewed listings in Research Workspace. Record the public gig URL for each listing you want to match.
+
+Review the tab again and choose **Show Quick View** to temporarily display saved public fields on matching listings. Disable it from the same panel. Changed layouts may give no matches. This release has no live metric feed. Use only data you have permission to record and display. See [Windows checks](docs/DEVELOPMENT.md).

@@ -1,6 +1,6 @@
 # Architecture
 
-The Manifest V3 worker configures action clicks. Chrome loads the packaged index.html in a side panel. No extension code runs on marketplace pages. Vite bundles React, Tailwind and local assets.
+The Manifest V3 worker configures action clicks. Chrome loads the packaged index.html in a side panel. Only user-triggered Quick View runs in the granted tab. Vite bundles React, Tailwind and local assets.
 
 App owns navigation, optimistic updates and a FIFO promise queue. Form changes submit explicit field patches. Components never perform storage I/O. The editor buffer and explicit gig save are separate. Saving a gig and clearing the buffer use one patch.
 
@@ -15,6 +15,8 @@ Whole snapshots keep migration atomic at one key but make every edit proportiona
 
 The market feature is isolated in src/features/market. model.ts defines records and the interchange envelope. provider.ts exposes typed read operations. The manual adapter constructs a snapshot from a reviewed form. The selection adapter pre-fills that form using labelled text or inert template text. The authorized adapter validates an entire session before it can be added. Only the form or explicit import writes records. No provider fetches remote content.
 
-engine.ts implements normalized identity, latest listing selection, coverage, quantiles, term analysis and matched session deltas without React, browser APIs or storage. Workspace.tsx controls session selection and sorting. Capture.tsx handles review and entry. Indicators.tsx presents denominators, uncertainty and historical changes. The existing Competitors view retains its overview and feeds optional manual observations into Capture.
+engine.ts implements normalized identity, latest listing selection, coverage, quantiles, term analysis and matched session deltas without React, browser APIs or storage. App shares the selected session across views. Workspace.tsx controls sorting. Capture.tsx handles review and entry. Indicators.tsx presents denominators, uncertainty and historical changes. The existing Competitors view retains its overview and feeds optional manual observations into Capture.
 
 Schema 4 adds sessions as a mergeable collection keyed by session ID. Two concurrent edits to one session trigger conflict handling. Chrome local-area notifications and web storage events cause locked refreshes. A sequence check prevents stale loads overwriting later local actions. Invalid shared storage pauses affected writers until explicitly reloaded.
+
+Context.tsx owns temporary URL review and display state. page.ts classifies supported routes. quick.ts maps latest observations to text and supplies a self-contained isolated-world renderer. It places badges after matching articles or the gig heading. It removes its own nodes on disable, navigation or timeout. There is no always-on content script. Dashboard, Keywords, Opportunities and Competitors share the market engine. Read-only demo mode is in React memory and never passed to an engine.

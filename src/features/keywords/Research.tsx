@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Bookmark } from "lucide-react";
 import type { Controls } from "../../lib/storage";
 import { readCSV, exportCSV, estimate } from "../../lib/research";
-import { keywords } from "./mock";
+
 import { Trend } from "../../components/Trend";
 
 export function Research({
@@ -16,7 +16,7 @@ export function Research({
   initialSaved: boolean;
   optimize: (phrase: string) => void;
 }) {
-  const { saved, collections, imports, custom } = data;
+  const { saved, collections, imports } = data;
   const [query, search] = useState("");
   const [competition, filter] = useState("");
   const [minimum, setMinimum] = useState(finder ? 60 : 0);
@@ -24,7 +24,8 @@ export function Research({
   const [group, select] = useState("");
   const [status, message] = useState("");
   const active = collections.find((c) => c.name === group);
-  const rows = (custom ? imports : keywords)
+  const rows = imports
+    .filter((k) => k.source.kind === "imported")
     .map((k) => ({
       ...k,
       ...(estimate(k) ?? { opportunity: null, difficulty: null }),
@@ -47,7 +48,7 @@ export function Research({
     a.href = URL.createObjectURL(
       new Blob([exportCSV(rows)], { type: "text/csv;charset=utf-8" }),
     );
-    a.download = (custom ? "imported" : "mock") + "-keywords.csv";
+    a.download = "imported-keywords.csv";
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   }
@@ -58,7 +59,11 @@ export function Research({
       if (imports.length && !confirm("Replace the previous keyword import?"))
         return;
       update({ imports: parsed, custom: true });
-      message("Loaded " + parsed.length + " keywords.");
+      message(
+        "Loaded " +
+          parsed.filter((k) => k.source.kind === "imported").length +
+          " imported keywords. Mock rows stay excluded.",
+      );
       select("");
       search("");
       filter("");
@@ -72,16 +77,7 @@ export function Research({
     <>
       <section className="card row space-y-3">
         <div className="flex gap-2 items-center justify-between">
-          <select
-            aria-label="Keyword source"
-            value={custom ? "file" : "mock"}
-            onChange={(e) => update({ custom: e.target.value === "file" })}
-          >
-            <option value="mock">Mock data</option>
-            <option value="file" disabled={!imports.length}>
-              Imported CSV
-            </option>
-          </select>
+          <h2>Imported CSV</h2>
           <button className="link" disabled={!rows.length} onClick={download}>
             Export {rows.length} rows
           </button>
@@ -89,8 +85,8 @@ export function Research({
         <details>
           <summary>Import authorized CSV</summary>
           <p className="my-2">
-            Use only data you have permission to process. Export mock rows for a
-            template. Use ? for unknowns. Import replaces the previous file.
+            Use only data you have permission to process. Rows labelled mock are
+            excluded. Use ? for unknowns. Import replaces the previous file.
           </p>
           <input
             type="file"

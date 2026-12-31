@@ -53,6 +53,7 @@ export const partialKeyword = keyword.extend({
 });
 export type ResearchKeyword = z.infer<typeof partialKeyword>;
 export function estimate(k: ResearchKeyword) {
+  if (k.source.kind === "mock") return null;
   const { volume, growth, competition, trend } = k;
   if (volume === null || growth === null || competition === null) return null;
   return score({ ...k, volume, growth, competition, trend: trend ?? [] });

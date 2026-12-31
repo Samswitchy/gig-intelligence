@@ -63,6 +63,7 @@ export const manual: MarketplaceProvider<FormData, Snapshot> = {
           level: text("level"),
           country: text("country"),
         },
+        startingUSD: number("startingUSD"),
         favorites: number("favorites"),
         queue: number("queue"),
         rating: number("rating"),
@@ -82,6 +83,7 @@ export const selection: MarketplaceProvider<string, Record<string, string>> = {
     const fields = new Map(
       Object.entries({
         "listing id": "listing",
+        "starting price usd": "startingUSD",
         title: "title",
         seller: "seller",
         country: "country",
@@ -103,7 +105,14 @@ export const selection: MarketplaceProvider<string, Record<string, string>> = {
       if (!key || !value) continue;
       if (key in result) throw Error("Select only one listing.");
       if (
-        ["favorites", "queue", "position", "rating", "reviews"].includes(key) &&
+        [
+          "startingUSD",
+          "favorites",
+          "queue",
+          "position",
+          "rating",
+          "reviews",
+        ].includes(key) &&
         !/^\d+(\.\d+)?$/.test(value)
       )
         continue;

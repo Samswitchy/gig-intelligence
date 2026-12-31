@@ -1,3 +1,4 @@
+import { marketplace } from "./page.ts";
 import { z } from "zod";
 import { source, offer, profile } from "../../lib/evidence.ts";
 const label = z.string().trim().min(1).max(200);
@@ -15,6 +16,7 @@ export const listing = z.strictObject({
   seller,
   tags: z.array(label).max(50).nullable(),
   favorites: count,
+  startingUSD: z.number().nonnegative().max(1e9).nullable().optional(),
   rating: profile.shape.rating,
   ratingScope: scope,
   reviews: count,
@@ -45,6 +47,18 @@ export const session = z
     method: label,
     createdAt: z.iso.datetime(),
     importedAt: z.iso.datetime().nullable(),
+    context: z
+      .strictObject({
+        url: z
+          .string()
+          .max(1024)
+          .refine((v) => marketplace(v)?.url === v),
+        unit: z.enum(["freelancers", "listings", "results"]),
+        count,
+        observedAt: z.iso.datetime(),
+        source: z.literal("reviewed"),
+      })
+      .optional(),
     observations: z.array(snapshot).max(1000),
   })
   .refine(

@@ -7,22 +7,6 @@ import {
   startingPrice,
   type Competitor,
 } from "../../lib/evidence";
-import { competitors } from "./mock";
-
-const samples: Competitor[] = competitors.map(({ name, service, price }) => ({
-  name,
-  service,
-  id: name,
-  source: origin("mock"),
-  rating: null,
-  reviews: null,
-  queue: null,
-  url: null,
-  level: null,
-  packages: [
-    { tier: "Basic", price, scope: null, deliveryDays: null, revisions: null },
-  ],
-}));
 const tiers = ["Basic", "Standard", "Premium"];
 function parse(form: FormData) {
   const text = (key: string) => form.get(key)?.toString().trim() || null;
@@ -66,12 +50,11 @@ function parse(form: FormData) {
   });
 }
 export function Compare({ data: { rivals }, update }: Controls) {
-  const [mock, setMock] = useState(!rivals.length);
   const [service, choose] = useState("");
   const [price, setPrice] = useState("");
   const [error, report] = useState("");
   const [comparison, setComparison] = useState("");
-  const source = mock ? samples : rivals;
+  const source = rivals.filter((r) => r.source.kind !== "mock");
   const rows = source
     .filter((r) => !service || r.service === service)
     .sort(
@@ -112,16 +95,7 @@ export function Compare({ data: { rivals }, update }: Controls) {
   return (
     <>
       <section className="card row space-y-3">
-        <h2>{mock ? "Mock competitors" : "Your observations"}</h2>
-        <button
-          className="link"
-          onClick={() => {
-            setMock(!mock);
-            choose("");
-          }}
-        >
-          {mock ? "Show my entries" : "Show mock data"}
-        </button>
+        <h2>Your observations</h2>{" "}
         <details>
           <summary>Add competitor</summary>
           <form
@@ -134,7 +108,7 @@ export function Compare({ data: { rivals }, update }: Controls) {
                   "Check names, numbers and HTTPS URL. Do not include credentials.",
                 );
               update({ rivals: [...rivals, result.data] });
-              setMock(false);
+
               choose(result.data.service);
               report("");
               e.currentTarget.reset();
@@ -334,7 +308,7 @@ export function Compare({ data: { rivals }, update }: Controls) {
                   </p>
                 </div>
               ))}
-              {!mock && (
+              {
                 <button
                   className="link"
                   onClick={() => {
@@ -345,7 +319,7 @@ export function Compare({ data: { rivals }, update }: Controls) {
                 >
                   Remove
                 </button>
-              )}
+              }
             </article>
           ))}
         </>

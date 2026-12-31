@@ -42,7 +42,8 @@ function Observation({
         {match ? value(match.price, " USD") : "No matching terms"} · {tier}
       </b>
       <p>
-        Favorites {g.favorites ?? "unknown"} · Queue {g.queue ?? "unknown"}
+        Starting USD {g.startingUSD ?? "unknown"} · Favorites{" "}
+        {g.favorites ?? "unknown"} · Queue {g.queue ?? "unknown"}
       </p>
       <p>
         Rating ({g.ratingScope}) {g.rating ?? "unknown"} · Reviews (
@@ -164,7 +165,10 @@ function Sample({ current, data, update }: Controls & { current: Session }) {
           </button>
         </div>
       </section>
-      <Capture profiles={data.rivals} append={append} />
+      <Capture
+        profiles={data.rivals.filter((r) => r.source.kind !== "mock")}
+        append={append}
+      />
       {!summary.n ? (
         <p>No observations yet. Save one listing to begin.</p>
       ) : (
@@ -341,8 +345,12 @@ function Sample({ current, data, update }: Controls & { current: Session }) {
   );
 }
 
-export function MarketWorkspace({ data, update }: Controls) {
-  const [id, select] = useState("");
+export function MarketWorkspace({
+  data,
+  update,
+  id,
+  select,
+}: Controls & { id: string; select: (id: string) => void }) {
   const [message, report] = useState("");
   const [loading, busy] = useState(false);
   const current = data.sessions.find((s) => s.id === id) ?? data.sessions[0];
