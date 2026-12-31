@@ -7,7 +7,10 @@ import type { inspectVisible } from "./reader.ts";
 export function sellerReviews(g: Snapshot["gig"]) {
   return g.seller.reviews ?? (g.reviewScope === "seller" ? g.reviews : null);
 }
-export function enrichCards(rows: Snapshot[], sessions: Session[]) {
+export function enrichCards(
+  rows: Snapshot[],
+  sessions: Pick<Session, "market" | "observations">[],
+) {
   const index = new Map(
     rows.map((row) => [gigIdentity(row.gig), structuredClone(row)]),
   );

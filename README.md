@@ -2,7 +2,17 @@
 
 A React and TypeScript Chrome side panel for researching keywords with reviewed observations or authorized imports, comparing service prices, drafting gigs and tracking daily performance. No account, network integration, scraping, or private API is involved.
 
-## 0.4.6 data safety
+## 0.5.0 independent search badges
+
+No companion extension is required. On a permitted public Fiverr search, enable **Automatic search badges** and approve site access. Leave the optional annotation reader off under Badge settings.
+
+- GI displays recognized tags, queue, favorites and country directly from visible cards.
+- Enable **Use gig pages I open** and leave Dashboard open. Visit a public gig you have permission to review. Wait for the details to appear in the panel and return to search. GI automatically matches the same gig path and labels those values Visited. No manual entry or individual save is needed. Observations are temporary for 30 minutes, up to 100 records. To retain them, review visible listings and confirm a batch.
+- For unopened gigs, enable **Include saved gig details** and open **Import authorized gig details**. Download the template, preview an authorized CSV, and confirm. Matching cards update automatically. Saved values are dated and may be stale.
+
+If a field is absent from the card, visited pages and authorized local evidence, GI leaves it blank. A heart button alone does not show a count. No unattended visits, private API access or background network lookups.
+
+## Data safety
 
 Close earlier panels before upgrading. The extension migrates valid legacy data on first use. Wait for autosave to complete before closing the optimizer. Use Settings to export a private JSON backup and to restore it after confirmation. A failed load offers raw recovery. Never commit personal exports.
 

@@ -6,8 +6,21 @@ export function inspectVisible(
   detail: boolean,
   target?: HTMLElement | "batch" | null,
   annotations = false,
+  activeDetail = false,
 ) {
   if (location.href !== expected) return null;
+  if (activeDetail) {
+    if (!detail || document.visibilityState !== "visible") return null;
+    const canonical = document.querySelector<HTMLLinkElement>(
+      'link[rel="canonical"]',
+    );
+    if (
+      canonical &&
+      new URL(canonical.href).pathname.replace(/\/$/, "") !==
+        location.pathname.replace(/\/$/, "")
+    )
+      return null;
+  }
   const visible = (e: HTMLElement) =>
     e.getClientRects().length > 0 &&
     !e.closest(
@@ -20,7 +33,7 @@ export function inspectVisible(
   function details(root: HTMLElement, lines: Set<string>) {
     const tags = new Set<string>();
     for (const tag of root.querySelectorAll<HTMLElement>(
-      '[data-testid="gig-tag"],.gig-tags a,.gig-tags li',
+      '[data-testid="gig-tag"],.gig-tags a,.gig-tags li,[data-testid="gig-tags"] a,.related-tags a,.gig-tags-container a',
     )) {
       if (
         detail &&
@@ -35,7 +48,7 @@ export function inspectVisible(
     if (tags.size && tags.size <= 50)
       lines.add("Gig tags: " + [...tags].join(", "));
     const selectors =
-      '.seller-country,[data-testid="seller-country"],.seller-status,[data-testid="seller-status"],.orders-in-queue,.collect-count,[data-testid="favorite-count"],.seller-stats li,.seller-card li,.about-seller li,[data-testid="seller-card"] li,button[aria-label]';
+      '.seller-country,[data-testid="seller-country"],.seller-status,[data-testid="seller-status"],.orders-in-queue,[data-testid="orders-in-queue"],.collect-count,.collect-wrapper .collect-counter,[data-testid="gig-favorites"],[data-testid="favorite-count"],.seller-stats li,.seller-card li,.about-seller li,[data-testid="seller-card"] li,button[aria-label]';
     for (const e of root.querySelectorAll<HTMLElement>(selectors)) {
       if (
         !visible(e) ||
@@ -55,11 +68,14 @@ export function inspectVisible(
         )
           lines.add(label);
       } else if (
-        e.matches('.collect-count,[data-testid="favorite-count"]') &&
+        e.matches(
+          '.collect-count,.collect-wrapper .collect-counter,[data-testid="gig-favorites"],[data-testid="favorite-count"]',
+        ) &&
         /^[\d,]+$/.test(t)
       )
         lines.add(t + " favorites");
-      else if (e.matches(".orders-in-queue")) lines.add(t);
+      else if (e.matches('.orders-in-queue,[data-testid="orders-in-queue"]'))
+        lines.add(t);
       else if (
         e.matches('.seller-status,[data-testid="seller-status"]') &&
         /^(online(?: now)?|offline)$/i.test(t)
@@ -133,7 +149,29 @@ export function inspectVisible(
         '[data-testid="gig-header"],.gig-header,header',
       ) ?? heading.parentElement;
     const extra = new Set<string>();
-    details(heading.closest("main") ?? header ?? heading, extra);
+    const root =
+      heading.closest("main") ??
+      heading.closest<HTMLElement>(".gig-page") ??
+      header ??
+      heading;
+    details(root, extra);
+    for (const group of root.querySelectorAll<HTMLElement>(
+      ".seller-stats,.seller-card,[data-testid=seller-card],.about-seller",
+    )) {
+      if (
+        group.closest(
+          "aside,.recommendations,.gig-card,.gig-card-layout,[data-testid=gig-card]",
+        )
+      )
+        continue;
+      for (const key of group.querySelectorAll<HTMLElement>("dt,span,small")) {
+        if (!/^(from|country|located in):?$/i.test(text(key))) continue;
+        const sibling = key.nextElementSibling;
+        const value = sibling instanceof HTMLElement ? text(sibling) : "";
+        if (/^[\p{L}][\p{L} .’'-]{1,69}$/u.test(value))
+          extra.add("Seller country: " + value);
+      }
+    }
     return {
       labels: [],
       url: location.origin + location.pathname,

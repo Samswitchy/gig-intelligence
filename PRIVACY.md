@@ -1,6 +1,6 @@
 # Gig Intelligence privacy policy
 
-Version 0.4.7
+Version 0.5.0
 
 Gig Intelligence works locally. It does not access browsing history, cookies, credentials or marketplace accounts. It does not send data to the developer or third parties. There are no analytics, advertising or tracking services.
 
@@ -33,3 +33,5 @@ The optional gig details CSV preview runs locally. Confirming saves the canonica
 In 0.4.6, Review visible listings and Add visible listings transfer supported visible cards from the active public search to a temporary panel preview only on request. Saving stores matching rows locally. Optional saved fields include tags and scoped reviews with separate evidence dates. Automatic tag summaries are visible on the marketplace page. A site may see displayed summaries. No new permission, external feed or unattended page requests are used.
 
 Read visible Quick View annotations is off by default. When enabled, automatic badges or a requested search review may use rendered annotations and their public hover labels on the same card. This can expose tag, gig queue, favorite, seller rating count and country information to the page in GI badges. The extension neither contacts the annotation provider nor reads its storage. Confirmed reviews can retain annotation values and field provenance in local research, backups and exports. Switching this off stops new reads. To stop displaying previously saved values, also disable Include saved gig details.
+
+In 0.5.0, Use gig pages I open is a separate temporary opt-in. Use it only on pages where you have permission. While Dashboard is visible, the reader checks the active supported gig after navigation, with two delayed checks for rendering. The panel temporarily keeps the gig URL and seller handle, visible tags, queue count, favorites, country and evidence timestamps. Only the matching fields are displayed on search results. The isolated script receives a reduced index of the temporary observations. Websites can see displayed values. The panel keeps up to 100 observations for about 30 minutes. Turning the switch off or leaving Dashboard clears the temporary list. Explicitly saved batches, imports and backups remain until removed. No other pages are opened and no new permissions or external service are involved.
