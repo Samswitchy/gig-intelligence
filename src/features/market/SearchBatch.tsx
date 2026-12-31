@@ -1,6 +1,6 @@
 import { scores } from "./display.ts";
 import { useState, useEffect, useRef, useMemo } from "react";
-import { session, type Session } from "./model";
+import { session, type Snapshot, type Session } from "./model";
 import { marketplace } from "./page";
 import { analyzeMarket } from "./engine";
 import { inspectVisible } from "./reader";
@@ -8,11 +8,13 @@ import { previewBatch, enrichCards, compareRows, sorts } from "./search";
 import { flag } from "./flags";
 
 export function SearchBatch({
+  visits,
   annotations,
   sessions,
   enrich,
   save,
 }: {
+  visits: Snapshot[];
   annotations: boolean;
   sessions: Session[];
   enrich: boolean;
@@ -96,11 +98,12 @@ export function SearchBatch({
   const cards = useMemo(
     () =>
       preview
-        ? enrich
-          ? enrichCards(preview.observations, sessions)
-          : preview.observations
+        ? enrichCards(preview.observations, [
+            { market: "Fiverr", observations: visits },
+            ...(enrich ? sessions : []),
+          ])
         : [],
-    [preview, enrich, sessions],
+    [preview, enrich, sessions, visits],
   );
   const rows = compareRows(cards, sort, country, query);
   const stats =
@@ -206,7 +209,7 @@ export function SearchBatch({
                 )}
                 {Object.entries(inherited ?? {}).map(([k, v]) => (
                   <p key={k}>
-                    Saved {k} · {v.provider} ·{" "}
+                    Prior {k} · {v.provider} ·{" "}
                     {v.source.observedAt ?? "undated"} · {v.source.confidence}
                   </p>
                 ))}

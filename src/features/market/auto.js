@@ -31,6 +31,43 @@ import { flag } from "./flags.ts";
       e.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true }));
   let saved = new Map(),
     ticket = 0;
+  let visits = new Map(),
+    activePort;
+  function connectVisits(port) {
+    if (
+      port.name !== "gi-visible-gigs" ||
+      port.sender?.id !== chrome.runtime.id ||
+      port.sender.tab
+    )
+      return;
+    activePort?.disconnect();
+    activePort = port;
+    visits.clear();
+    schedule();
+    port.onMessage.addListener((entries) => {
+      if (activePort !== port || disposed || !onSearch()) return;
+      visits = new Map(entries);
+      schedule();
+    });
+    port.onDisconnect.addListener(() => {
+      if (activePort === port) {
+        activePort = undefined;
+        visits.clear();
+        schedule();
+      }
+    });
+  }
+  function evidence(path) {
+    const fields = { ...saved.get(path) };
+    for (const [key, item] of Object.entries(visits.get(path) ?? {})) {
+      if (
+        item.time > Date.now() - 1800000 &&
+        (!fields[key] || fields[key].time <= item.time)
+      )
+        fields[key] = item;
+    }
+    return fields;
+  }
   async function loadSaved(enabled) {
     const token = ++ticket;
     saved.clear();
@@ -83,7 +120,7 @@ import { flag } from "./flags.ts";
       used.some((k) => !hidden.includes(k === "sellerRatings" ? "ratings" : k))
     )
       parts.push("Visible annotation");
-    const record = saved.get(path);
+    const record = evidence(path);
     const groups = new Map();
     for (const [key, item] of Object.entries(record ?? {})) {
       if (hidden.includes(key) || result.has(key)) continue;
@@ -100,7 +137,7 @@ import { flag } from "./flags.ts";
         continue;
       if (key === "listingReviews" && gig.reviewScope === "listing") continue;
       const label =
-        "Saved · " +
+        (item.provider === "gig page" ? "Visited · " : "Saved · ") +
         item.date +
         " · " +
         item.provider +
@@ -166,7 +203,7 @@ import { flag } from "./flags.ts";
         chip.style.cssText += ";background:#fef3c7;color:#92400e";
       if (label === "GI")
         chip.style.cssText += ";background:#047857;color:white";
-      if (label.startsWith("Saved ·"))
+      if (/^(Saved|Visited) ·/.test(label))
         chip.style.cssText += ";width:100%;color:#92400e;background:#fff5d8";
       chip.textContent = label;
       row.append(chip);
@@ -212,7 +249,7 @@ import { flag } from "./flags.ts";
       const gig = input && normalizeCard(input);
       if (!gig || seen.has(gig.id)) continue;
       const used = applyNotes(gig, input);
-      const tags = gig.tags ?? saved.get(gig.id)?.tags?.value;
+      const tags = gig.tags ?? evidence(gig.id).tags?.value;
       if (!hidden.includes("tags") && tags?.length) {
         tagged++;
         if (!gig.tags) fromSaved++;
@@ -245,7 +282,9 @@ import { flag } from "./flags.ts";
         line.textContent = tag + " · " + n;
         list.append(line);
       }
-      list.append("Listings per tag · " + fromSaved + " from saved evidence");
+      list.append(
+        "Listings per tag · " + fromSaved + " from prior observations",
+      );
       if (!focus.isConnected) document.body.append(focus);
     } else focus.remove();
     observer.observe(document.body, {
@@ -296,6 +335,10 @@ import { flag } from "./flags.ts";
   }
   function stop() {
     disposed = true;
+    chrome.runtime.onConnect?.removeListener(connectVisits);
+    activePort?.disconnect();
+    activePort = undefined;
+    visits.clear();
     clearTimeout(timer);
     observer.disconnect();
     for (const { host } of mounted.values()) host.remove();
@@ -308,6 +351,7 @@ import { flag } from "./flags.ts";
     delete globalThis.stopAutoBadges;
   }
   globalThis.stopAutoBadges = stop;
+  chrome.runtime.onConnect?.addListener(connectVisits);
   chrome.storage.local.onChanged.addListener(changed);
   addEventListener("scroll", schedule, true);
   addEventListener("resize", schedule);

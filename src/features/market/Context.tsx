@@ -10,6 +10,8 @@ import {
   saveBadgeFields,
   type Controls,
 } from "../../lib/storage";
+import { VisitResearch } from "./VisitResearch";
+import type { Snapshot } from "./model";
 import { SearchBatch } from "./SearchBatch";
 import { extendedColumns as columns, readMetrics } from "./metrics";
 import { marketplace } from "./page";
@@ -52,6 +54,7 @@ export function Context({
   useEffect(() => watchDisplaySwitch("repeatBasics", showBasics), []);
   const [savedOverlay, showSaved] = useState(false);
   useEffect(() => watchSavedOverlay(showSaved), []);
+  const [visits, setVisits] = useState<Snapshot[]>([]);
   const [auto, setAuto] = useState(false);
   useEffect(() => watchAutoBadges(setAuto), []);
   async function switchAuto() {
@@ -73,6 +76,9 @@ export function Context({
     }
   }
   const [connected, connect] = useState(false);
+  useEffect(() => {
+    if (!auto || !connected) setVisits([]);
+  }, [auto, connected]);
   const [hidden, hide] = useState<Field[]>([]);
   const activeTab = useRef<number | null>(null);
   const refreshTimer = useRef<ReturnType<typeof setTimeout> | undefined>(
@@ -326,24 +332,7 @@ export function Context({
         Extra research only by default. Cards without additional data have no GI
         badge.
       </p>
-      <label className="flex items-center justify-between gap-2">
-        <b>Read visible Quick View annotations</b>
-        <input
-          type="checkbox"
-          role="switch"
-          checked={annotations}
-          onChange={() =>
-            void setDisplaySwitch("readAnnotations", !annotations).catch(() =>
-              say("Unable to change annotation access."),
-            )
-          }
-        />
-      </label>
-      <small>
-        Use only where permitted. Requires visible tags and metric badges from
-        Quick View on the same card. GI reads displayed values and exact hover
-        labels, without opening other pages. Review listings to save.
-      </small>
+      {auto && connected && <VisitResearch items={visits} change={setVisits} />}
       {auto && (
         <>
           <label className="flex items-center justify-between gap-2">
@@ -360,9 +349,10 @@ export function Context({
             />
           </label>
           <small>
-            Fill missing tags, queues, favorites and country from your latest
-            matching research or authorized import. Only enable for public
-            information you can display on Fiverr. Saved values may be outdated.
+            Automatically fill missing tags, queue, favorites and country on
+            unopened gigs from your latest matching research or authorized
+            import. Only enable for public information you can display on
+            Fiverr. Saved values may be outdated.
           </small>
           {savedOverlay && (
             <details>
@@ -440,6 +430,7 @@ export function Context({
         </>
       )}
       <SearchBatch
+        visits={visits}
         annotations={annotations}
         sessions={data.sessions}
         enrich={savedOverlay && auto}
@@ -456,7 +447,25 @@ export function Context({
         first visible card. Nothing is saved until you confirm.
       </p>
       <details>
-        <summary>Badge settings</summary>
+        <summary>Badge settings</summary>{" "}
+        <label className="flex items-center justify-between gap-2">
+          <b>Read visible Quick View annotations</b>
+          <input
+            type="checkbox"
+            role="switch"
+            checked={annotations}
+            onChange={() =>
+              void setDisplaySwitch("readAnnotations", !annotations).catch(() =>
+                say("Unable to change annotation access."),
+              )
+            }
+          />
+        </label>
+        <small>
+          Use only where permitted. Requires visible tags and metric badges from
+          Quick View on the same card. GI reads displayed values and exact hover
+          labels, without opening other pages. Review listings to save.
+        </small>
         <label className="flex justify-between items-center py-2">
           Repeat standard Fiverr details
           <input

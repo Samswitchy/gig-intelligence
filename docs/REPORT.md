@@ -1,3 +1,11 @@
+# Independent research · 0.5.0
+
+Based on release 0.4.7. The automatic display now combines supported visible card fields, optional temporary observations of active public gigs and approved local imports. Another extension is unnecessary. The legacy annotation preference remains optional under Badge settings. No remote enrichment, hidden page requests or new permissions. For a gig never visited, missing fields require matching local evidence. Missing counts remain absent.
+
+The Dashboard switch is temporary and off by default. An active page check and two delayed retries allow rendering. The reader rejects mismatched canonical paths, keeps zero counts, excludes recommendation containers and limits temporary observations to 100 for 30 minutes. A listing match uses its path. Dates are per field. Reopening Dashboard requires enabling the temporary switch again. Existing saved data and workspace formats are unchanged.
+
+50 Node tests, TypeScript compilation, production build, ten-file packaging and synthetic automatic badge and independent workflow tests passed. The independent test uses intercepted pages and simulated Chrome APIs to check all four fields from native cards, an opened gig and a CSV for an unopened gig. It verifies canonical mismatch rejection, no implicit workspace save, dynamic card changes and cleanup. The cloud browser policy blocks native installation. Real Chrome messaging, actual layouts and locale support require native verification. See README.md and DEVELOPMENT.md for the steps.
+
 # Extra research badges · 0.4.7
 
 Based on main 9bdc35a. Standard card repetition is optional. Visible annotation recognition is a separate opt-in. The annotation reader requires a single recognizable metric row with at least one verified count. It checks rendered text against user-facing tooltips, ignores ambiguous totals, and treats missing queues as absent. A seller rating count is distinct from reviews. The badge script handles delayed insertion, title changes and switching off. Sources remain unverified.
