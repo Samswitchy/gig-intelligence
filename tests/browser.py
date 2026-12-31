@@ -165,7 +165,7 @@ with sync_playwright() as pw:
     target="https://www.fiverr.com/search/gigs?query=design"
     page.evaluate("u=>window.fixtureUrl=u",target)
     inspect.click()
-    page.get_by_text("Show Quick View",exact=False).click()
+    page.get_by_role("button",name="Show Quick View").click()
     expect(page.get_by_text("Disable Quick View",exact=False)).to_be_visible()
     fixture=browser.new_page()
     fixture.route("**/*",lambda r:r.fulfill(content_type="text/html",body='<article><a href="/studio/design-art">Gig</a><button>Save</button></article>'))
