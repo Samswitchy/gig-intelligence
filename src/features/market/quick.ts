@@ -7,13 +7,19 @@ export const options = {
   favorites: "Favorites",
   country: "Seller country",
   price: "Starting price",
+  level: "Seller level",
+  name: "Seller name",
 };
 export type Field = keyof typeof options;
-export function badges({ gig: g, source }: Snapshot, hidden: Field[] = []) {
+export function badges(
+  { gig: g, source, provider }: Snapshot,
+  hidden: Field[] = [],
+) {
   const page = g.url && marketplace(g.url);
   if (!page || page.kind !== "Gig candidate") return null;
   const fields = [
-    !hidden.includes("tags") && g.tags?.length ? g.tags.join(", ") : null,
+    !hidden.includes("name") && g.seller.name,
+    !hidden.includes("level") && g.seller.level,
     hidden.includes("queue") || g.queue === null ? null : "Queue " + g.queue,
     hidden.includes("favorites") || g.favorites === null
       ? null
@@ -28,76 +34,117 @@ export function badges({ gig: g, source }: Snapshot, hidden: Field[] = []) {
       ? "From US$" + g.startingUSD
       : null,
     !hidden.includes("country") && g.seller.country,
-  ].filter(Boolean);
-  if (!fields.length) return null;
+  ].filter((v): v is string => typeof v === "string" && !!v);
+  const tags = hidden.includes("tags") ? [] : [...new Set(g.tags ?? [])];
+  if (!fields.length && !tags.length) return null;
+  const label = [
+    "GI",
+    source.kind,
+    provider,
+    source.observedAt ?? "Observation time unknown",
+  ].join(" · ");
   return {
     path: new URL(page.url).pathname,
-    text:
-      "GI · " +
-      source.kind +
-      " · " +
-      (source.observedAt?.slice(0, 10) ?? "undated") +
-      " · " +
-      fields.join(" · "),
+    fields,
+    tags,
+    label,
+    text: [label, ...tags, ...fields].join(" · "),
   };
 }
 // Chrome serializes this function. Keep it independent of the module scope.
 export function renderQuick(
   expected: string,
-  entries: { path: string; text: string }[],
+  entries: NonNullable<ReturnType<typeof badges>>[],
 ) {
   const world = globalThis as typeof globalThis & {
     clearGigBadges?: () => void;
   };
   world.clearGigBadges?.();
   if (!entries.length || location.href !== expected) return 0;
-  const nodes: HTMLElement[] = [];
-  const targets = new Map(entries.map((e) => [e.path, e.text]));
-  const used = new Set<string>();
-  function display(anchor: Element, path: string) {
-    const text = targets.get(path);
+  const targets = new Map(entries.map((e) => [e.path, e]));
+  const nodes = new Map<string, HTMLElement>();
+  function display(anchor: Element, path: string, seen: Set<string>) {
+    const entry = targets.get(path);
     if (
-      !text ||
-      used.has(path) ||
+      !entry ||
+      seen.has(path) ||
       anchor.closest("a,button,form,[role=button]")
     )
       return;
+    seen.add(path);
+    const prev = nodes.get(path);
+    if (prev && anchor.nextElementSibling === prev) return;
+    prev?.remove();
     const host = document.createElement("div");
     host.style.cssText = "pointer-events:none;display:block;min-width:0";
-    const badge = document.createElement("span");
-    badge.style.cssText =
-      "display:block;font:12px/1.5 system-ui;color:#064e3b;background:#ecfdf5;padding:4px 8px;border-radius:6px;overflow-wrap:anywhere;max-height:4.5em;overflow:hidden";
-    badge.textContent = text;
-    host.attachShadow({ mode: "closed" }).append(badge);
-    anchor.after(host);
-    nodes.push(host);
-    used.add(path);
-  }
-  const path = location.pathname.replace(/\/$/, "");
-  const title = document.querySelector("h1");
-  if (title) display(title, path);
-  if (path === "/search/gigs" || !path) {
-    for (const a of document.querySelectorAll<HTMLAnchorElement>("a[href]")) {
-      const card = a.closest(
-        'article,[data-testid="gig-card"],.gig-card-layout,.gig-card',
-      );
-      if (!card || a.origin !== location.origin) continue;
-      display(card, a.pathname.replace(/\/$/, ""));
-    }
-  }
-  if (nodes.length) {
-    const cleanup = () => {
-      nodes.forEach((n) => n.remove());
-      clearInterval(timer);
-      removeEventListener("pagehide", cleanup);
-      delete world.clearGigBadges;
+    const shadow = host.attachShadow({ mode: "closed" });
+    const row = document.createElement("div");
+    row.style.cssText =
+      "display:flex;flex-wrap:wrap;gap:4px;padding:6px 0;font:12px/1.4 system-ui;overflow-wrap:anywhere";
+    const add = (text: string, style: string) => {
+      const chip = document.createElement("span");
+      chip.textContent = text;
+      chip.style.cssText = "border-radius:8px;padding:3px 6px;" + style;
+      row.append(chip);
     };
-    const expiry = Date.now() + 300000;
-    const timer = setInterval(() => {
-      if (location.href !== expected || Date.now() > expiry) cleanup();
-    }, 500);
-    world.clearGigBadges = cleanup;
-    addEventListener("pagehide", cleanup);
+    add(
+      entry.label,
+      "width:100%;font-size:11px;color:#334155;background:#f8fafc",
+    );
+    entry.tags.forEach((t) => add(t, "color:#065f46;background:#d1fae5"));
+    entry.fields.forEach((f) => add(f, "color:#1e3a8a;background:#eff6ff"));
+    shadow.append(row);
+    anchor.after(host);
+    nodes.set(path, host);
   }
-  return nodes.length;
+  function reconcile() {
+    const seen = new Set<string>();
+    const path = location.pathname.replace(/\/$/, "");
+    const title = document.querySelector("h1");
+    if (title) display(title, path, seen);
+    if (path === "/search/gigs" || !path) {
+      for (const a of document.querySelectorAll<HTMLAnchorElement>("a[href]")) {
+        const card = a.closest(
+          'article,[data-testid="gig-card"],.gig-card-layout,.gig-card',
+        );
+        if (card && a.origin === location.origin)
+          display(card, a.pathname.replace(/\/$/, ""), seen);
+      }
+    }
+    for (const [key, host] of nodes)
+      if (!seen.has(key)) {
+        host.remove();
+        nodes.delete(key);
+      }
+  }
+  reconcile();
+  if (!nodes.size) return 0;
+  let pending = false;
+  const observer = new MutationObserver(() => {
+    pending = true;
+  });
+  observer.observe(document.body, {
+    childList: true,
+    subtree: true,
+    attributes: true,
+    attributeFilter: ["href"],
+  });
+  const cleanup = () => {
+    observer.disconnect();
+    nodes.forEach((n) => n.remove());
+    clearInterval(timer);
+    removeEventListener("pagehide", cleanup);
+    delete world.clearGigBadges;
+  };
+  const expiry = Date.now() + 300000;
+  const timer = setInterval(() => {
+    if (location.href !== expected || Date.now() > expiry) return cleanup();
+    if (pending) {
+      pending = false;
+      reconcile();
+    }
+  }, 350);
+  world.clearGigBadges = cleanup;
+  addEventListener("pagehide", cleanup);
+  return nodes.size;
 }

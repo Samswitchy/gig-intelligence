@@ -1,3 +1,4 @@
+import { marketplace } from "./page.ts";
 import type { Session, Snapshot, Gig } from "./model.ts";
 
 export const normalize = (s: string) =>
@@ -5,10 +6,21 @@ export const normalize = (s: string) =>
 const unique = (tags: string[]) => [
   ...new Set(tags.map(normalize).filter(Boolean)),
 ];
+export function gigIdentity(g: Gig) {
+  const page = g.url && marketplace(g.url);
+  return normalize(
+    page && page.kind === "Gig candidate" ? new URL(page.url).pathname : g.id,
+  );
+}
 export function latest(entries: Snapshot[]) {
   const map = new Map<string, Snapshot>();
+  // Keep stable manual IDs together when only one visit included a URL.
+  const paths = new Map<string, string>();
+  for (const { gig } of entries)
+    if (gig.url && marketplace(gig.url)?.kind === "Gig candidate")
+      paths.set(normalize(gig.id), gigIdentity(gig));
   for (const entry of entries) {
-    const key = normalize(entry.gig.id);
+    const key = paths.get(normalize(entry.gig.id)) ?? gigIdentity(entry.gig);
     const prev = map.get(key);
     const time = (o: Snapshot) =>
       Date.parse(o.source.observedAt ?? o.source.recordedAt);

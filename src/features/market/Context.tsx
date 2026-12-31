@@ -6,8 +6,8 @@ import {
 } from "../../lib/storage";
 import { marketplace } from "./page";
 import { session, type Session } from "./model";
-import { latest } from "./engine";
-import { inspectVisible, parseVisible } from "./visible";
+import { latest, gigIdentity } from "./engine";
+import { inspectVisible, parseVisible, pageObservation } from "./visible";
 import { badges, renderQuick, options, type Field } from "./quick";
 
 const access = {
@@ -183,7 +183,7 @@ export function Context({
           say("No readable listing. You can still save this search.");
           return;
         }
-        const info = parseVisible(result.result, at);
+        const info = pageObservation.read({ input: result.result, at });
         set({ ...next, info });
         say(
           info.item
@@ -344,14 +344,21 @@ export function Context({
           <p className="break-all">
             {preview.page.kind} · {preview.page.url} · {preview.at}
           </p>
+          {preview.info?.label && (
+            <p>Displayed on page · {preview.info.label}</p>
+          )}
           {item && (
             <div className="chart space-y-2">
               <b>{item.gig.title}</b>
               <p>
-                {item.gig.seller.id} · {item.gig.url}
+                {item.gig.seller.name ?? "Name unknown"} · @{item.gig.seller.id}{" "}
+                · {item.gig.seller.level ?? "Level unknown"} · {item.gig.url}
               </p>
               <p>{badges(item)?.text ?? "No additional metrics visible"}</p>
-              <small>Visible page preview · Low confidence</small>
+              <small>
+                Visible page preview · Low confidence · Missing fields are
+                unknown
+              </small>
             </div>
           )}
           {(current || item) && preview.tab !== null && (
@@ -364,6 +371,23 @@ export function Context({
             <button
               className="link"
               onClick={() => {
+                const prior = latest(current.observations).find(
+                  (o) => gigIdentity(o.gig) === gigIdentity(item.gig),
+                );
+                if (
+                  prior &&
+                  JSON.stringify(prior.gig) === JSON.stringify(item.gig)
+                )
+                  return say(
+                    "This listing is already saved with the same details.",
+                  );
+                if (
+                  prior &&
+                  !confirm(
+                    "Save a new snapshot of this listing? The latest observation will replace it in statistics. History stays available.",
+                  )
+                )
+                  return;
                 const parsed = session.safeParse({
                   ...current,
                   observations: [...current.observations, item],
@@ -405,6 +429,7 @@ export function Context({
                   observations: item ? [item] : [],
                   context: {
                     url: preview.page.url,
+                    displayedLabel: preview.info?.label ?? null,
                     unit: form.get("unit"),
                     count: form.get("count") ? Number(form.get("count")) : null,
                     observedAt: preview.at,

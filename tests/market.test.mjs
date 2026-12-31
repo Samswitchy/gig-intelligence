@@ -340,3 +340,38 @@ test("single visible listing retains known zero and explicit units", () => {
     null,
   );
 });
+
+test("page source preserves seller name, level and metric scopes without guessing", () => {
+  const input = {
+    title: "Design",
+    url: "https://www.fiverr.com/studio/design-art",
+    labels: ["45 services available"],
+    lines: [
+      "Seller: Studio A",
+      "Level 2",
+      "Rating: 4.7",
+      "1,230 seller reviews",
+      "From $25",
+      "Gig tags: illustration, art",
+    ],
+  };
+  const { item, unit } = parseVisible(input, sample.createdAt);
+  assert.equal(item.provider, "page");
+  assert.equal(unit, "listings");
+  assert.equal(item.gig.seller.name, "Studio A");
+  assert.equal(item.gig.seller.level, "Level 2");
+  assert.equal(item.gig.rating, 4.7);
+  assert.equal(item.gig.ratingScope, "unknown");
+  assert.equal(item.gig.reviews, 1230);
+  assert.equal(item.gig.reviewScope, "seller");
+  assert.equal(item.gig.startingUSD, null);
+  assert.deepEqual(badges(item).tags, ["illustration", "art"]);
+  assert.match(badges(item).label, /page.*2026-01-02/);
+  const old = record("old-id", { url: input.url + "?ref=something" });
+  assert.equal(latest([old, item]).length, 1);
+  assert.equal(
+    authorized.read(serialize({ ...sample, observations: [item] }))
+      .observations[0].gig.seller.name,
+    "Studio A",
+  );
+});

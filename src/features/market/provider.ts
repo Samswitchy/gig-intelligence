@@ -2,7 +2,7 @@ import { origin } from "../../lib/evidence.ts";
 import { sessionFile, snapshot, type Session, type Snapshot } from "./model.ts";
 
 export interface MarketplaceProvider<Input, Result> {
-  readonly kind: "manual" | "selection" | "import";
+  readonly kind: "manual" | "selection" | "import" | "page";
   read(input: Input): Result;
 }
 export const authorized: MarketplaceProvider<string, Session> = {

@@ -176,13 +176,18 @@ with sync_playwright() as pw:
     assert render()==render()==1
     expect(fixture.locator("article + div")).to_have_count(1)
     fixture.get_by_text("Save").click()
+    fixture.evaluate("document.querySelector('article').outerHTML='<article><a href=/studio/other-gig>Other</a></article>'")
+    expect(fixture.locator("article + div")).to_have_count(0)
+    fixture.evaluate("document.querySelector('a').href='/studio/design-art'")
+    expect(fixture.locator("article + div")).to_have_count(1)
     page.get_by_text("Disable Quick View",exact=False).click()
     assert render()==0
     expect(fixture.locator("article + div")).to_have_count(0)
     inspect.click()
-    fixture.set_content('<main><h2>1,234 freelancers available</h2><article><a href="/studio/design-art">Custom icon</a><span>0 orders in queue</span><span hidden>100 favorites</span></article><article><a href="/other/other-art">Other</a></article></main>')
+    fixture.set_content('<main><h2>1,234 freelancers available</h2><article><a href="/studio/design-art">Custom icon</a><span>0 orders in queue</span><span data-testid="seller-name">Example Studio</span><span data-testid="gig-rating">4.8</span><span>Gig tags: design, art</span><span hidden>100 favorites</span></article><article><a href="/other/other-art">Other</a></article></main>')
     payload=render()
-    assert payload["title"]=="Custom icon" and payload["lines"]==["0 orders in queue"]
+    assert payload["title"]=="Custom icon" and "0 orders in queue" in payload["lines"]
+    assert "100 favorites" not in payload["lines"] and "Listing rating: 4.8" in payload["lines"]
     page.evaluate("v=>chrome.scripting.executeScript=async()=>[{result:v}]",payload)
     page.get_by_text("Connect Fiverr",exact=True).click()
     expect(page.get_by_text("Custom icon",exact=True)).to_be_visible()
@@ -205,6 +210,12 @@ with sync_playwright() as pw:
     saved(page)
     page.reload()
     expect(page.get_by_text("Displayed freelancers · 0")).to_be_visible()
+    expect(page.get_by_text("art · 1",exact=True)).to_be_visible()
+    go(page,"Competitors")
+    expect(page.get_by_text("Example Studio",exact=False)).to_be_visible()
+    go(page,"Keywords")
+    expect(page.get_by_text("art · 1",exact=True)).to_be_visible()
+    go(page,"Dashboard")
     page.get_by_text("Badge settings").click()
     expect(page.get_by_role("switch",name="Favorites")).not_to_be_checked()
     assert not network
