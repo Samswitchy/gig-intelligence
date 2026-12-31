@@ -1,6 +1,6 @@
 # Architecture
 
-The Manifest V3 worker configures action clicks. Chrome loads the packaged index.html in a side panel. Only user-triggered Quick View runs in the granted tab. Vite bundles React, Tailwind and local assets.
+The Manifest V3 worker configures action clicks. Chrome loads the packaged index.html in a side panel. User-triggered visible review and Quick View run in the granted tab. Vite bundles React, Tailwind and local assets.
 
 App owns navigation, optimistic updates and a FIFO promise queue. Form changes submit explicit field patches. Components never perform storage I/O. The editor buffer and explicit gig save are separate. Saving a gig and clearing the buffer use one patch.
 
@@ -20,3 +20,5 @@ engine.ts implements normalized identity, latest listing selection, coverage, qu
 Schema 4 adds sessions as a mergeable collection keyed by session ID. Two concurrent edits to one session trigger conflict handling. Chrome local-area notifications and web storage events cause locked refreshes. A sequence check prevents stale loads overwriting later local actions. Invalid shared storage pauses affected writers until explicitly reloaded.
 
 Context.tsx owns temporary URL review and display state. page.ts classifies supported routes. quick.ts maps latest observations to text and supplies a self-contained isolated-world renderer. It places badges after matching articles or the gig heading. It removes its own nodes on disable, navigation or timeout. There is no always-on content script. Dashboard, Keywords, Opportunities and Competitors share the market engine. Read-only demo mode is in React memory and never passed to an engine.
+
+0.4.2 adds optional HTTPS Fiverr grants. While connected, tab changes refresh URL context only. Explicit connection or review serializes inspectVisible into the top frame. parseVisible validates one listing through the existing selection provider path. Blank scopes use the reserved Unspecified label excluded from scoped comparisons. Hidden badge fields use a device-local preference outside the workspace.

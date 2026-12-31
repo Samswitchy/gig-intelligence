@@ -41,3 +41,7 @@ Run `npm.cmd run package` to test, rebuild and verify the ZIP. GitHub Actions ru
 2. Open via toolbar, check empty state, enable demo, confirm other pages have no examples and reload to clear demo. Verify a prior backup restores drafts, history and observations.
 3. On a permitted public search page review the URL, confirm the keyword and enter the exact count unit. Save, then add a listing with its public URL, zero queue and blank favorites. Check coverage, unknown favorites, tag transfer and reload persistence. Compare an equivalent Basic package and an unrelated scope.
 4. On the same results page enable Quick View. Check for one badge per matching URL, normal clicks, disable, re-enable and navigate to a matching gig. Verify cleanup, review again and check the heading. Check unsupported pages and denied grants. Verify no external extension requests or worker errors. Record browser version, page layout and any failures.
+
+## Windows 0.4.2 regression
+
+Use a fresh profile and extract the Chrome preview artifact. Verify denied access leaves the temporary toolbar path usable. Connect on a permitted public search, check the keyword and one selected title, confirm without a scope and compare the saved URL and count. Switch searches and confirm only the URL preview refreshes. Review another card, verify that hidden or unavailable fields stay unknown, toggle badge fields, reload and check persistence. Disconnect and confirm the optional grant has been removed in Chrome.

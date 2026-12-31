@@ -114,7 +114,7 @@ with sync_playwright() as pw:
     page.once("dialog",lambda d:d.accept())
     page.get_by_text("Review fields").click()
     expect(page.get_by_label("Seller ID", exact=True)).to_have_value("DemoStudio")
-    expect(page.get_by_label("Favorites", exact=True)).to_have_value("")
+    expect(page.get_by_role("spinbutton",name="Favorites",exact=True)).to_have_value("")
     expect(page.get_by_label("Visible queue",exact=True)).to_have_value("0")
     page.get_by_label("Public HTTPS URL").fill("https://www.fiverr.com/studio/design-art")
     page.get_by_label("Displayed starting price").fill("0")
@@ -154,6 +154,7 @@ with sync_playwright() as pw:
     page.evaluate("""()=>{
       window.fixtureUrl='https://example.org'
       const events={addListener:f=>window.changed=f,removeListener:()=>{}}
+      chrome.permissions={contains:async()=>false,request:async()=>true,remove:async()=>true,onRemoved:{addListener:()=>{},removeListener:()=>{}}}
       chrome.tabs={onActivated:events,onUpdated:events,query:async()=>[{id:8,url:window.fixtureUrl}]}
       chrome.scripting={executeScript:async({func,args})=>{window.payload=[func.toString(),args];return [{result:1}]}}
     }""")
@@ -178,18 +179,34 @@ with sync_playwright() as pw:
     page.get_by_text("Disable Quick View",exact=False).click()
     assert render()==0
     expect(fixture.locator("article + div")).to_have_count(0)
+    inspect.click()
+    fixture.set_content('<main><h2>1,234 freelancers available</h2><article><a href="/studio/design-art">Custom icon</a><span>0 orders in queue</span><span hidden>100 favorites</span></article><article><a href="/other/other-art">Other</a></article></main>')
+    payload=render()
+    assert payload["title"]=="Custom icon" and payload["lines"]==["0 orders in queue"]
+    page.evaluate("v=>chrome.scripting.executeScript=async()=>[{result:v}]",payload)
+    page.get_by_text("Connect Fiverr",exact=True).click()
+    expect(page.get_by_text("Custom icon",exact=True)).to_be_visible()
+    expect(page.get_by_text("Optional details · 1234 freelancers")).to_be_visible()
+    page.get_by_text("Badge settings").click()
+    page.get_by_role("switch",name="Favorites").uncheck()
+    page.evaluate("()=>{window.fixtureUrl='https://www.fiverr.com/search/gigs?query=mobile+app+developer';changed(8,{url:window.fixtureUrl})}")
+    expect(page.locator('input[name=term]')).to_have_value("mobile app developer")
+    page.get_by_text("Disconnect",exact=True).click()
     fixture.close()
+    page.evaluate("u=>window.fixtureUrl=u",target)
+    inspect.click()
     page.evaluate("changed(8,{url:'https://www.fiverr.com/'})")
     expect(page.get_by_text("Page changed",exact=False)).to_be_visible()
     inspect.click()
-    page.get_by_text("Start session from this page").click()
-    page.get_by_label("Service scope",exact=True).fill("Design")
+    page.get_by_text("Optional details",exact=False).click()
     page.get_by_label("Displayed count").fill("0")
     page.get_by_label("Count unit").select_option("freelancers")
     page.get_by_text("Confirm and save session").click()
     saved(page)
     page.reload()
     expect(page.get_by_text("Displayed freelancers · 0")).to_be_visible()
+    page.get_by_text("Badge settings").click()
+    expect(page.get_by_role("switch",name="Favorites")).not_to_be_checked()
     assert not network
     browser.close()
 server.shutdown()

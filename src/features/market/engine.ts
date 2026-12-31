@@ -24,6 +24,7 @@ export function percentile(values: number[], q: number) {
   return sorted[low] + (sorted[Math.ceil(index)] - sorted[low]) * (index - low);
 }
 export function equivalent(gig: Gig, scope: string, tier: string) {
+  if (normalize(scope) === "unspecified") return null;
   const matches =
     gig.packages?.filter(
       (p) =>

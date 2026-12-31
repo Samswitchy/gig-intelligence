@@ -1,11 +1,20 @@
 import { useEffect, useState, useRef } from "react";
-import type { Controls } from "../../lib/storage";
+import {
+  loadBadgeFields,
+  saveBadgeFields,
+  type Controls,
+} from "../../lib/storage";
 import { marketplace } from "./page";
 import { session, type Session } from "./model";
 import { latest } from "./engine";
-import { badges, renderQuick } from "./quick";
+import { inspectVisible, parseVisible } from "./visible";
+import { badges, renderQuick, options, type Field } from "./quick";
 
+const access = {
+  origins: ["https://www.fiverr.com/*", "https://fiverr.com/*"],
+};
 type Preview = {
+  info?: ReturnType<typeof parseVisible>;
   page: NonNullable<ReturnType<typeof marketplace>>;
   tab: number | null;
   at: string;
@@ -27,12 +36,26 @@ export function Context({
   current,
   select,
 }: Controls & { current?: Session; select: (id: string) => void }) {
+  const [connected, connect] = useState(false);
+  const [hidden, hide] = useState<Field[]>([]);
+  const activeTab = useRef<number | null>(null);
+  const refreshTimer = useRef<ReturnType<typeof setTimeout> | undefined>(
+    undefined,
+  );
+  useEffect(() => {
+    void loadBadgeFields()
+      .then((keys) =>
+        hide((Object.keys(options) as Field[]).filter((k) => keys.includes(k))),
+      )
+      .catch(() => say("Could not read badge preferences."));
+  }, []);
   const [preview, set] = useState<Preview>();
   const [message, say] = useState("");
   const [visible, show] = useState(false);
   const generation = useRef(0);
   const active = useRef<number | undefined>(undefined);
   function stop() {
+    clearTimeout(refreshTimer.current);
     generation.current++;
     if (active.current !== undefined)
       void inject(active.current).catch(() => {});
@@ -40,27 +63,79 @@ export function Context({
     show(false);
   }
   useEffect(() => {
+    if (!globalThis.chrome?.permissions?.contains) return;
+    let live = true;
+    async function refresh() {
+      const granted = await chrome.permissions.contains(access);
+      if (!live) return;
+      connect(granted);
+      if (granted) void review(false);
+      else {
+        stop();
+        set(undefined);
+      }
+    }
+    void refresh();
+    chrome.permissions.onRemoved.addListener(refresh);
+    return () => {
+      live = false;
+      chrome.permissions.onRemoved.removeListener(refresh);
+    };
+  }, []);
+  async function permission() {
+    try {
+      if (connected) {
+        stop();
+        set(undefined);
+        await chrome.permissions.remove(access);
+        connect(await chrome.permissions.contains(access));
+        say("Fiverr connection disabled.");
+      } else if (await chrome.permissions.request(access)) {
+        connect(true);
+        void review(true);
+      } else
+        say("Access declined. You can still use the toolbar icon on one tab.");
+    } catch {
+      say(
+        "Chrome could not change access. Check the extension’s Site access settings.",
+      );
+    }
+  }
+  useEffect(() => {
     if (!globalThis.chrome?.tabs) return;
+
     function invalidate() {
       stop();
       set(undefined);
       say("Page changed. Review the current tab again.");
+      if (connected)
+        refreshTimer.current = setTimeout(() => void review(false), 350);
     }
-    function changed(id: number, change: chrome.tabs.OnUpdatedInfo) {
-      if (id === preview?.tab && (change.url || change.status === "loading"))
+    function changed(
+      id: number,
+      change: chrome.tabs.OnUpdatedInfo,
+      tab: chrome.tabs.Tab,
+    ) {
+      if (
+        (id === activeTab.current || (tab?.active && connected)) &&
+        (change.url ||
+          change.status === "loading" ||
+          change.status === "complete")
+      )
         invalidate();
     }
     chrome.tabs.onActivated.addListener(invalidate);
     chrome.tabs.onUpdated.addListener(changed);
     return () => {
+      clearTimeout(refreshTimer.current);
       chrome.tabs.onActivated.removeListener(invalidate);
       chrome.tabs.onUpdated.removeListener(changed);
     };
-  }, [preview]);
+  }, [connected]);
   useEffect(() => {
     say("");
     return stop;
-  }, [current]);
+  }, [current?.id]);
   useEffect(() => {
     window.addEventListener("pagehide", stop);
     return () => window.removeEventListener("pagehide", stop);
@@ -73,7 +148,7 @@ export function Context({
     }, 300000);
     return () => clearTimeout(timer);
   }, [visible]);
-  async function review() {
+  async function review(inspect: boolean) {
     stop();
     set(undefined);
     const token = generation.current;
@@ -84,15 +159,52 @@ export function Context({
       });
       if (token !== generation.current) return;
       if (!tab?.url || tab.id === undefined) throw Error();
+      activeTab.current = tab.id;
       const page = marketplace(tab.url);
       if (!page)
         return say("Unsupported page. Use manual entry in Research Workspace.");
-      set({ tab: tab.id, page, at: new Date().toISOString() });
-      say("");
+      const at = new Date().toISOString();
+      const next = { tab: tab.id, page, at };
+      if (!inspect || page.kind === "Marketplace") {
+        set(next);
+        say("");
+        return;
+      }
+      say("Reading visible fields…");
+      try {
+        const [result] = await chrome.scripting.executeScript({
+          target: { tabId: tab.id },
+          func: inspectVisible,
+          args: [tab.url, page.kind === "Gig candidate"],
+        });
+        if (token !== generation.current) return;
+        if (!result?.result || !Array.isArray(result.result.labels)) {
+          set(next);
+          say("No readable listing. You can still save this search.");
+          return;
+        }
+        const info = parseVisible(result.result, at);
+        set({ ...next, info });
+        say(
+          info.item
+            ? ""
+            : "No supported card found. Scroll to a gig or highlight its title and retry.",
+        );
+      } catch {
+        if (token === generation.current) {
+          set(next);
+          say(
+            "Page access is restricted. Check Chrome site access or reload the page.",
+          );
+        }
+      }
     } catch {
-      say(
-        "Tab unavailable. Click the extension toolbar icon on a public Fiverr page or use manual entry.",
-      );
+      if (token === generation.current)
+        say(
+          connected
+            ? "Open a public Fiverr search or gig. Check Site access in Chrome if it is already open."
+            : "Choose Connect Fiverr or click the toolbar icon on a Fiverr tab for temporary access.",
+        );
     }
   }
   async function toggle() {
@@ -101,7 +213,7 @@ export function Context({
       say("");
       return;
     }
-    if (!preview || preview.tab === null || !current) return;
+    if (!preview || preview.tab === null) return;
     const token = ++generation.current;
     try {
       const [tab] = await chrome.tabs.query({
@@ -115,8 +227,11 @@ export function Context({
         marketplace(tab.url)?.url !== preview.page.url
       )
         throw Error();
-      const entries = latest(current.observations)
-        .map(badges)
+      const entries = latest([
+        ...(current?.observations ?? []),
+        ...(preview.info?.item ? [preview.info.item] : []),
+      ])
+        .map((row) => badges(row, hidden))
         .filter((x) => x !== null);
       if (!entries.length)
         return say("No saved public gig URLs with badge data in this session.");
@@ -126,7 +241,7 @@ export function Context({
       show(!!result.result);
       say(
         result.result
-          ? "Showing saved evidence for up to five minutes."
+          ? "Showing reviewed evidence for up to five minutes."
           : "No matching listings or unsupported layout.",
       );
     } catch {
@@ -134,16 +249,63 @@ export function Context({
       say("Cannot show badges. Review the active tab again.");
     }
   }
+  const item = preview?.info?.item;
+  const term =
+    preview?.page.keyword ||
+    item?.gig.title ||
+    (preview?.page.kind === "Gig candidate"
+      ? new URL(preview.page.url).pathname
+          .split("/")
+          .pop()
+          ?.replaceAll("-", " ")
+      : "");
   return (
     <section className="card row space-y-3 break-words">
-      <h2>Marketplace context</h2>
+      <div className="flex justify-between items-center gap-2">
+        <h2>Quick View</h2>
+        <button className="link" onClick={permission}>
+          {connected ? "Disconnect" : "Connect Fiverr"}
+        </button>
+      </div>
       <p>
-        Click the extension icon on a public Fiverr page, then review its URL.
-        Enter only permitted information. No automatic listing collection.
+        {connected
+          ? "Connected · Public URLs update while this view is open."
+          : "Optional access keeps this panel connected across Fiverr tabs."}
       </p>
-      <button className="link" onClick={review}>
+      <button className="primary" onClick={() => void review(true)}>
         Review active tab
       </button>
+      <p>
+        Review one permitted listing. Highlight a gig title first or use the
+        first visible card. Nothing is saved until you confirm.
+      </p>
+      <details>
+        <summary>Badge settings</summary>
+        {(Object.keys(options) as Field[]).map((k) => (
+          <label className="flex justify-between items-center py-2" key={k}>
+            {options[k]}
+            <input
+              type="checkbox"
+              role="switch"
+              checked={!hidden.includes(k)}
+              onChange={() => {
+                stop();
+                say("");
+                const next = hidden.includes(k)
+                  ? hidden.filter((v) => v !== k)
+                  : [...hidden, k];
+                hide(next);
+                void saveBadgeFields(next).catch(() =>
+                  say("Unable to save display preferences."),
+                );
+              }}
+            />
+          </label>
+        ))}
+        <small>
+          Saved on this device. Show Quick View again after changing fields.
+        </small>
+      </details>
       <details>
         <summary>Review a public URL manually</summary>
         <form
@@ -182,14 +344,48 @@ export function Context({
           <p className="break-all">
             {preview.page.kind} · {preview.page.url} · {preview.at}
           </p>
-          {current && preview.tab !== null && (
+          {item && (
+            <div className="chart space-y-2">
+              <b>{item.gig.title}</b>
+              <p>
+                {item.gig.seller.id} · {item.gig.url}
+              </p>
+              <p>{badges(item)?.text ?? "No additional metrics visible"}</p>
+              <small>Visible page preview · Low confidence</small>
+            </div>
+          )}
+          {(current || item) && preview.tab !== null && (
             <button className="link" onClick={toggle}>
               {visible ? "Disable Quick View" : "Show Quick View"} ·{" "}
-              {current.keyword}
+              {item ? "Preview" : current?.keyword}
             </button>
           )}
-          <details>
-            <summary>Start session from this page</summary>
+          {item && current?.context?.url === preview.page.url && (
+            <button
+              className="link"
+              onClick={() => {
+                const parsed = session.safeParse({
+                  ...current,
+                  observations: [...current.observations, item],
+                });
+                if (!parsed.success)
+                  return say(
+                    "Session full or duplicate record. Save a new session instead.",
+                  );
+                stop();
+                update({
+                  sessions: data.sessions.map((s) =>
+                    s.id === current.id ? parsed.data : s,
+                  ),
+                });
+                set(undefined);
+                say("Added to " + current.keyword);
+              }}
+            >
+              Add listing to {current.keyword}
+            </button>
+          )}
+          <div>
             <form
               key={preview.at}
               className="market space-y-2"
@@ -200,12 +396,13 @@ export function Context({
                   version: 1,
                   id: crypto.randomUUID(),
                   keyword: form.get("term"),
-                  scope: form.get("scope"),
+                  scope:
+                    String(form.get("scope") ?? "").trim() || "Unspecified",
                   method: "Reviewed public page",
                   market: "Fiverr",
                   createdAt: new Date().toISOString(),
                   importedAt: null,
-                  observations: [],
+                  observations: item ? [item] : [],
                   context: {
                     url: preview.page.url,
                     unit: form.get("unit"),
@@ -226,35 +423,50 @@ export function Context({
                 <input
                   type="text"
                   name="term"
-                  defaultValue={preview.page.keyword ?? ""}
+                  defaultValue={term}
                   required
                   maxLength={200}
                 />
               </label>
-              <label>
-                Service scope
-                <input type="text" name="scope" required maxLength={200} />
-              </label>
-              <label>
-                Displayed count (blank if unknown)
-                <input type="number" name="count" min="0" max="1000000000" />
-              </label>
-              <label>
-                Count unit
-                <select name="unit">
-                  <option>results</option>
-                  <option>freelancers</option>
-                  <option>listings</option>
-                </select>
-              </label>
-              <p>
-                After saving, use Add observation in Research Workspace to
-                review one copied listing or enter it manually. Include its
-                public URL for Quick View.
-              </p>
+              <details>
+                <summary>
+                  Optional details · {preview.info?.count ?? "Unknown"}{" "}
+                  {preview.info?.unit ?? "results"}
+                </summary>
+                <label>
+                  Service scope
+                  <input
+                    type="text"
+                    name="scope"
+                    placeholder="Optional"
+                    maxLength={200}
+                  />
+                </label>
+                <label>
+                  Displayed count (blank if unknown)
+                  <input
+                    type="number"
+                    name="count"
+                    defaultValue={preview.info?.count ?? ""}
+                    min="0"
+                    max="1000000000"
+                  />
+                </label>
+                <label>
+                  Count unit
+                  <select
+                    name="unit"
+                    defaultValue={preview.info?.unit ?? "results"}
+                  >
+                    <option>results</option>
+                    <option>freelancers</option>
+                    <option>listings</option>
+                  </select>
+                </label>
+              </details>
               <button className="primary">Confirm and save session</button>
             </form>
-          </details>
+          </div>
         </>
       )}
       {message && <p role="status">{message}</p>}

@@ -301,3 +301,42 @@ test("mock keyword evidence cannot generate opportunity scores", () => {
     null,
   );
 });
+
+import { parseVisible } from "../src/features/market/visible.ts";
+test("single visible listing retains known zero and explicit units", () => {
+  const raw = {
+    title: "Mobile app",
+    url: "https://www.fiverr.com/studio/build-mobile-app",
+    labels: ["1,250 freelancers available"],
+    lines: [
+      "0 orders in queue",
+      "Starting at US$25",
+      "Gig tags: app, mobile",
+      "12 listing reviews",
+    ],
+  };
+  const { item, count, unit } = parseVisible(raw, sample.createdAt);
+  assert.equal(count, 1250);
+  assert.equal(unit, "freelancers");
+  assert.equal(item.gig.queue, 0);
+  assert.equal(item.gig.startingUSD, 25);
+  assert.equal(item.gig.favorites, null);
+  assert.equal(item.gig.seller.id, "studio");
+  assert.doesNotMatch(badges(item, ["queue", "tags"]).text, /Queue|mobile/);
+  assert.equal(
+    parseVisible({ ...raw, labels: ["1,000+ results"] }, sample.createdAt)
+      .count,
+    null,
+  );
+  assert.equal(
+    parseVisible(
+      { ...raw, labels: ["2 results", "3 results"] },
+      sample.createdAt,
+    ).count,
+    null,
+  );
+  assert.equal(
+    parseVisible({ ...raw, url: "https://example.org" }, sample.createdAt).item,
+    null,
+  );
+});

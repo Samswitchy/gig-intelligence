@@ -1,6 +1,6 @@
 # Gig Intelligence privacy policy
 
-Version 0.4.1
+Version 0.4.2
 
 Gig Intelligence works locally. It does not access browsing history, cookies, credentials or marketplace accounts. It does not send data to the developer or third parties. There are no analytics, advertising or tracking services.
 
@@ -16,6 +16,8 @@ Research sessions store the keyword, sampling context, public seller and listing
 
 You may choose to paste a permitted listing fragment. The extension processes it locally for review. It retains only the fields you save. There is no clipboard permission. Never paste confidential records or include private query strings. Session JSON downloads contain research history and remain under your control.
 
-Review active tab uses Chrome’s temporary activeTab grant to read the current URL on request. Only supported public URL forms are offered for review. Search terms may be sensitive. Saving retains the reviewed URL including the search term, time and any count and unit you enter. Navigation events clear the preview. Manual URL review is also available.
+Connect Fiverr requests optional access to https://www.fiverr.com and https://fiverr.com. Chrome retains that grant until revoked. Disconnect removes it. While connected and the Quick View controls are open, tab changes update the public URL preview and search keyword. A temporary toolbar grant also works without connecting.
 
-Optional Quick View uses scripting in the current tab to match links or a gig heading and insert temporary badges for saved tags, queues, favorites, review counts and countries. Use only public fields you may disclose on that page. The site may detect inserted elements. The extension sends no network request. Disable the badges in the panel or reload the page.
+Connecting or pressing Review active tab reads a visible result label and a single selected or first visible supported gig card, or a gig heading, on a supported public page. Only confirm information you may use. Saving retains reviewed fields, cleaned URL, keyword and time. Display preferences persist separately from research backups.
+
+Show Quick View temporarily inserts selected public fields alongside matching links or a gig heading. Sites may detect inserted elements. Only display fields you can disclose. Disable badges in the panel or reload the page. No external request is made by the extension.

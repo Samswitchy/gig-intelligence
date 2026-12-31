@@ -1,14 +1,33 @@
 import type { Snapshot } from "./model.ts";
 import { marketplace } from "./page.ts";
-export function badges({ gig: g, source }: Snapshot) {
+export const options = {
+  tags: "Gig tags",
+  ratings: "Ratings and reviews",
+  queue: "Visible orders in queue",
+  favorites: "Favorites",
+  country: "Seller country",
+  price: "Starting price",
+};
+export type Field = keyof typeof options;
+export function badges({ gig: g, source }: Snapshot, hidden: Field[] = []) {
   const page = g.url && marketplace(g.url);
   if (!page || page.kind !== "Gig candidate") return null;
   const fields = [
-    g.tags?.length ? g.tags.join(", ") : null,
-    g.queue === null ? null : "Queue " + g.queue,
-    g.favorites === null ? null : "Favorites " + g.favorites,
-    g.reviews === null ? null : g.reviewScope + " reviews " + g.reviews,
-    g.seller.country,
+    !hidden.includes("tags") && g.tags?.length ? g.tags.join(", ") : null,
+    hidden.includes("queue") || g.queue === null ? null : "Queue " + g.queue,
+    hidden.includes("favorites") || g.favorites === null
+      ? null
+      : "Favorites " + g.favorites,
+    hidden.includes("ratings") || g.reviews === null
+      ? null
+      : g.reviewScope + " reviews " + g.reviews,
+    !hidden.includes("ratings") && g.rating != null
+      ? g.ratingScope + " rating " + g.rating
+      : null,
+    !hidden.includes("price") && g.startingUSD != null
+      ? "From US$" + g.startingUSD
+      : null,
+    !hidden.includes("country") && g.seller.country,
   ].filter(Boolean);
   if (!fields.length) return null;
   return {
@@ -59,7 +78,9 @@ export function renderQuick(
   if (title) display(title, path);
   if (path === "/search/gigs" || !path) {
     for (const a of document.querySelectorAll<HTMLAnchorElement>("a[href]")) {
-      const card = a.closest("article");
+      const card = a.closest(
+        'article,[data-testid="gig-card"],.gig-card-layout,.gig-card',
+      );
       if (!card || a.origin !== location.origin) continue;
       display(card, a.pathname.replace(/\/$/, ""));
     }

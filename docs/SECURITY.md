@@ -1,6 +1,6 @@
 # Security and recovery
 
-Permissions are sidePanel, storage, activeTab and scripting. No persistent host access, registered content scripts, account tokens, analytics or network research. Use business labels and public URLs you have permission to record. Omit personal information, query tokens and private links. The application stores URLs as text without visiting them. HTTPS syntax validation cannot establish URL safety.
+Permissions are sidePanel, storage, activeTab and scripting. Optional HTTPS access for www.fiverr.com and fiverr.com can persist until revoked. No blanket host access, registered content scripts, account tokens, analytics or network research. Use business labels and public URLs you have permission to record. Omit personal information, query tokens and private links. The application stores URLs as text without visiting them. HTTPS syntax validation cannot establish URL safety.
 
 Treat CSV and backups as untrusted. CSV uses Papa Parse with bounded file size, explicit column and numeric validation and rejection of formula-like names. Review exports before opening in spreadsheets. React renders text without raw HTML. JSON restore validates the complete schema before confirming replacement. The file picker limits JSON to 12 MB. Browser quota can be smaller. Backups have no signature or encryption.
 

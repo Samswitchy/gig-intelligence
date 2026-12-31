@@ -21,3 +21,10 @@ jobs:
       - run: npm run typecheck
       - run: npm run build
       - run: node scripts/package.mjs
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'pull_request' && runner.os == 'Linux'
+        with:
+          name: gig-intelligence-chrome-preview
+          path: dist/
+          retention-days: 14
+          if-no-files-found: error

@@ -1,13 +1,12 @@
 {
   "manifest_version": 3,
   "name": "Gig Intelligence",
-  "version": "0.4.1",
-  "permissions": [
-    "sidePanel",
-    "activeTab",
-    "scripting",
-    "storage"
+  "version": "0.4.2",
+  "optional_host_permissions": [
+    "https://www.fiverr.com/*",
+    "https://fiverr.com/*"
   ],
+  "permissions": ["sidePanel", "activeTab", "scripting", "storage"],
   "minimum_chrome_version": "116",
   "action": {
     "default_title": "Open Gig Intelligence"

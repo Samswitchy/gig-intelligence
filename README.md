@@ -45,7 +45,7 @@ Import a permitted CSV and bookmark a keyword. Save a draft and enable compact r
 
 ## Architecture
 
-- Chrome loads public/background.js to configure the toolbar action. public/manifest.json declares sidePanel, storage, activeTab and scripting. No host permissions or content scripts are used.
+- Chrome loads public/background.js to configure the toolbar action. public/manifest.json declares sidePanel, storage, activeTab and scripting. Two optional HTTPS Fiverr origins enable connection across tabs. No always-on content scripts are used.
 - index.html loads src/sidepanel/main.ts. App.tsx controls navigation, drafts and workspace updates. Tailwind CSS and style.css handle layout. Dashboard.tsx presents the selected research sample.
 - Demo fixtures appear only on the read-only dashboard enabled in Settings. Reloading clears demo mode. Only imported keyword rows can enter the score filter.
 - src/lib/storage.ts validates and loads gigWorkspaceV1 before enabling edits. Changes update the UI immediately and write a complete snapshot to chrome.storage.local. Failed saves display a warning. The standalone preview has separate data. Navigation resets on reload. Web Locks serialize cooperating panels. Conflicting edits pause saving. There is no cloud sync or encryption layer.
@@ -102,8 +102,10 @@ Listing reviews: 12
 
 See [market calculations](docs/SCORING.md) and [native verification](docs/DEVELOPMENT.md). Seller tags and queue observations do not establish buyer search demand or sales.
 
-## Review a marketplace page in 0.4.1
+## Quick View in 0.4.2
 
-Click the toolbar icon on a permitted public Fiverr page and choose **Review active tab**. Alternatively open **Review a public URL manually**. Check the cleaned URL, choose **Start session from this page**, verify the keyword and enter the service scope. Transcribe a visible count only when its unit is clear. Confirm to save. Add individual reviewed listings in Research Workspace. Record the public gig URL for each listing you want to match.
+On a public Fiverr search, select **Connect Fiverr** and approve optional site access. This starts one review and keeps the URL and keyword current across tabs while the Dashboard or Research Workspace is open. Disconnect removes the optional grant. For temporary access click the extension toolbar icon and use **Review active tab**.
 
-Review the tab again and choose **Show Quick View** to temporarily display saved public fields on matching listings. Disable it from the same panel. Changed layouts may give no matches. This release has no live metric feed. Use only data you have permission to record and display. See [Windows checks](docs/DEVELOPMENT.md).
+Highlight a gig title before review to choose a specific card. Without a selection the extension tries the first supported visible card. Review only listings you have permission to use. The preview includes recognized fields and exact English result counts. A gig detail page supplies its heading and public path. Confirm to save, or add another reviewed listing to the same search. Scope is optional. Without it, scoped prices stay unknown.
+
+Choose **Badge settings** to select fields, then **Show Quick View**. Changes to badge preferences stop the current display. Show it again to apply. Only recognized public or previously saved fields appear. Sorting and tag analysis remain in Research Workspace. No private metrics or bulk feed are connected.
