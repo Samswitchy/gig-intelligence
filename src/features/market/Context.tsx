@@ -8,6 +8,7 @@ import {
   saveBadgeFields,
   type Controls,
 } from "../../lib/storage";
+import { columns, readMetrics } from "./metrics";
 import { marketplace } from "./page";
 import { session, type Session } from "./model";
 import { latest, gigIdentity } from "./engine";
@@ -40,6 +41,8 @@ export function Context({
   current,
   select,
 }: Controls & { current?: Session; select: (id: string) => void }) {
+  const [batch, setBatch] = useState<Session>();
+  const [issue, setIssue] = useState("");
   const [savedOverlay, showSaved] = useState(false);
   useEffect(() => watchSavedOverlay(showSaved), []);
   const [auto, setAuto] = useState(false);
@@ -314,7 +317,8 @@ export function Context({
       </label>
       <p>
         Badges show recognizable details below each price. Missing tags, queues
-        and countries stay hidden. Use only where permitted.
+        and countries stay hidden. Online status requires a visible seller
+        label. Use only where permitted.
       </p>
       {auto && (
         <>
@@ -332,10 +336,80 @@ export function Context({
             />
           </label>
           <small>
-            Fill missing tags, queue, favorites and country from your latest
+            Fill missing tags, queues, favorites and country from your latest
             matching research or authorized import. Only enable for public
             information you can display on Fiverr. Saved values may be outdated.
           </small>
+          {savedOverlay && (
+            <details>
+              <summary>Import authorized gig details</summary>
+              <p>
+                A heart button alone gives no count. Match public gig URLs from
+                a file you have permission to use. Enter UTC dates like
+                2026-01-01T12:00:00Z. Leave unknowns blank. Queue is per gig.
+                Supply sellerQueue only for an explicit seller total. Favorites
+                are saves.
+              </p>
+              <a
+                download="gig-details.csv"
+                href={
+                  "data:text/csv;charset=utf-8," +
+                  encodeURIComponent(columns + "\r\n")
+                }
+              >
+                Download CSV template
+              </a>
+              <input
+                type="file"
+                accept=".csv"
+                aria-label="Gig details CSV"
+                onChange={async (e) => {
+                  const file = e.currentTarget.files?.[0];
+                  e.currentTarget.value = "";
+                  setBatch(undefined);
+                  setIssue("");
+                  if (!file) return;
+                  try {
+                    if (file.size > 500000)
+                      throw Error("Maximum file size is 500 KB.");
+                    setBatch(readMetrics(await file.text()));
+                  } catch (err) {
+                    setIssue(
+                      err instanceof Error && err.name === "Error"
+                        ? err.message
+                        : "Invalid gig details file.",
+                    );
+                  }
+                }}
+              />
+              {issue && <p role="alert">{issue}</p>}
+              {batch && (
+                <>
+                  <div className="max-h-48 overflow-auto">
+                    {batch.observations.map(({ gig: g, source }) => (
+                      <p key={g.id}>
+                        {g.id} · {source.observedAt} ·{" "}
+                        {g.seller.country ?? "Unknown country"} · Gig queue{" "}
+                        {g.queue ?? "—"} · Favorites {g.favorites ?? "—"} ·
+                        Seller queue {g.seller.queue ?? "—"}
+                      </p>
+                    ))}
+                  </div>
+                  <button
+                    className="primary"
+                    onClick={() => {
+                      update({ sessions: [batch, ...data.sessions] });
+                      select(batch.id);
+                      setBatch(undefined);
+                    }}
+                  >
+                    Save {batch.observations.length} gig details
+                  </button>
+                  <button onClick={() => setBatch(undefined)}>Cancel</button>
+                </>
+              )}
+            </details>
+          )}
         </>
       )}
       <button className="primary" onClick={() => void review(true)}>

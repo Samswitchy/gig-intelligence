@@ -5,6 +5,8 @@ export const options = {
   ratings: "Ratings and reviews",
   queue: "Visible orders in queue",
   favorites: "Favorites",
+  sellerQueue: "Seller-wide queue",
+  status: "Seller online status",
   country: "Seller country",
   price: "Starting price",
   level: "Seller level",
@@ -35,6 +37,12 @@ export function badges(
       : !hidden.includes("price") && g.startingUSD != null
         ? "From US$" + g.startingUSD
         : null,
+    !hidden.includes("sellerQueue") && g.seller.queue != null
+      ? "Seller queue " + g.seller.queue
+      : null,
+    !hidden.includes("status") && g.seller.status
+      ? "Observed " + g.seller.status
+      : null,
     !hidden.includes("country") && g.seller.country,
   ].filter((v): v is string => typeof v === "string" && !!v);
   const tags = hidden.includes("tags") ? [] : [...new Set(g.tags ?? [])];

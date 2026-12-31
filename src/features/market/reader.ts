@@ -16,8 +16,50 @@ export function inspectVisible(
     (!e.checkVisibility ||
       e.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true }));
   const text = (e: HTMLElement) => (visible(e) ? e.innerText.trim() : "");
+  function details(root: HTMLElement, lines: Set<string>) {
+    const selectors =
+      '.seller-country,[data-testid="seller-country"],.seller-status,[data-testid="seller-status"],.orders-in-queue,.collect-count,[data-testid="favorite-count"],.seller-stats li,.seller-card li,.about-seller li,[data-testid="seller-card"] li,button[aria-label]';
+    for (const e of root.querySelectorAll<HTMLElement>(selectors)) {
+      if (
+        !visible(e) ||
+        (detail &&
+          e.closest(
+            '.gig-card,.gig-card-layout,[data-testid="gig-card"],aside,.recommendations',
+          ))
+      )
+        continue;
+      const t = text(e).replace(/\s+/g, " ");
+      if (e.matches("button")) {
+        const label = e.getAttribute("aria-label")?.trim() ?? "";
+        if (
+          /^(?:[\d,]+ (?:favorites?|saves?|collections?)|(?:favorites?|saves?|collections?):? [\d,]+)$/i.test(
+            label,
+          )
+        )
+          lines.add(label);
+      } else if (
+        e.matches('.collect-count,[data-testid="favorite-count"]') &&
+        /^[\d,]+$/.test(t)
+      )
+        lines.add(t + " favorites");
+      else if (e.matches(".orders-in-queue")) lines.add(t);
+      else if (
+        e.matches('.seller-status,[data-testid="seller-status"]') &&
+        /^(online(?: now)?|offline)$/i.test(t)
+      )
+        lines.add("Seller status: " + t);
+      else {
+        const country = e.matches("li")
+          ? t.match(/^(?:from|country|located in):? (.+)$/i)?.[1]
+          : t;
+        if (country && /^[\p{L}][\p{L} .’'-]{1,69}$/u.test(country))
+          lines.add("Seller country: " + country);
+      }
+    }
+  }
   function fields(root: HTMLElement, path: string) {
     const lines = new Set<string>();
+    if (!detail) details(root, lines);
     for (const e of root.querySelectorAll<HTMLElement>(
       "a,span,small,p,b,strong,div,h3,h4,[data-testid]",
     )) {
@@ -56,7 +98,7 @@ export function inspectVisible(
             : null;
         if (n) lines.add(n + " " + scope + "reviews");
       } else if (
-        /^(?:from\s|starting at |(?:seller |listing )?rating|★|[0-5](?:\.\d+)?\s*\(|[\d,]+ (?:favorites?|orders?|(?:listing |seller )?reviews?)\b|seller[: ]|gig tags:|level |top rated|vetted pro|new seller)/i.test(
+        /^(?:orders? in queue|favorites?|favourites?|saves?|collections?|[\d,]+ (?:favourites?|saves?|collections?)|from\s|starting at |(?:seller |listing )?rating|★|[0-5](?:\.\d+)?\s*\(|[\d,]+ (?:favorites?|orders?|(?:listing |seller )?reviews?)\b|seller[: ]|gig tags:|level |top rated|vetted pro|new seller)/i.test(
           t,
         )
       )
@@ -73,14 +115,18 @@ export function inspectVisible(
       heading.closest<HTMLElement>(
         '[data-testid="gig-header"],.gig-header,header',
       ) ?? heading.parentElement;
+    const extra = new Set<string>();
+    details(heading.closest("main") ?? header ?? heading, extra);
     return {
       labels: [],
       url: location.origin + location.pathname,
       title: text(heading).slice(0, 200),
-      lines:
-        header && !header.matches("body,main")
+      lines: [
+        ...extra,
+        ...(header && !header.matches("body,main")
           ? fields(header, location.pathname)
-          : [],
+          : []),
+      ].slice(0, 60),
     };
   }
   const labels: string[] = [];
@@ -193,6 +239,22 @@ export function normalizeCard(
       ? items[0]
       : null;
   }
+  function labelledCount(noun: string) {
+    const re = new RegExp(
+      "^(?:([\\d,]+) " +
+        noun +
+        "|" +
+        noun +
+        ":? (?:([\\d,]+)|\\(([\\d,]+)\\)))$",
+      "i",
+    );
+    return one(
+      lines.flatMap((line) => {
+        const m = line.match(re);
+        return m ? [count(m[1] ?? m[2] ?? m[3])] : [];
+      }),
+    );
+  }
   function field(re: RegExp) {
     return one(lines.flatMap((line) => line.match(re)?.slice(1) ?? []));
   }
@@ -244,14 +306,24 @@ export function normalizeCard(
     seller: {
       id: path.split("/")[1],
       name: field(/^seller:\s+(.+)$/i),
+      queue: labelledCount("seller orders? in queue"),
+      status: one(
+        lines.flatMap((line) =>
+          /^seller status: online(?: now)?$/i.test(line)
+            ? ["Online" as const]
+            : /^seller status: offline$/i.test(line)
+              ? ["Offline" as const]
+              : [],
+        ),
+      ),
       country: field(/^seller country:\s+(.+)$/i),
       level: field(
         /^(?:seller level:\s*)?(level [12]|top rated(?: seller)?|vetted pro|new seller)$/i,
       ),
     },
     tags: tags?.length && tags.length <= 50 ? [...new Set(tags)] : null,
-    queue: count(field(/^([\d,]+) orders? in queue$/i)),
-    favorites: count(field(/^([\d,]+) favorites?$/i)),
+    queue: labelledCount("orders? in queue"),
+    favorites: labelledCount("(?:favou?rites?|saves?|collections?)"),
     startingPrice: price,
     startingUSD: price?.currency === "USD" ? price.amount : null,
     rating: rating.value,

@@ -50,7 +50,9 @@ function Observation({
       <p>
         {g.startingPrice?.label ??
           "Starting USD " + (g.startingUSD ?? "unknown")}{" "}
-        · Favorites {g.favorites ?? "unknown"} · Queue {g.queue ?? "unknown"}
+        · Seller queue {g.seller.queue ?? "unknown"}{" "}
+        {g.seller.status && " · Observed " + g.seller.status} · Favorites{" "}
+        {g.favorites ?? "unknown"} · Queue {g.queue ?? "unknown"}
       </p>
       <p>
         Rating ({g.ratingScope}) {g.rating ?? "unknown"} · Reviews (

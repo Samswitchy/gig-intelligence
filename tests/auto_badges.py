@@ -11,7 +11,7 @@ with sync_playwright() as pw:
     page.route("**/*",lambda r:r.fulfill(content_type="text/html",body="""
     <article><a href="/artist/create-logo">Logo</a><span>Gig tags: logo, art</span>
     <strong>Rating: 4.9</strong><span>0 orders in queue</span><span>Seller country: Italy</span>
-    <button onclick="window.clicked=true">Save</button></article>
+    <span class="seller-status">Online now</span><button aria-label="12 saves" onclick="window.clicked=true">Save</button></article>
     <article><a href="/studio/create-app">Application</a><span class="rating-score">4.5</span>
     <span>(31)</span><a href="/studio">Example Studio</a>
     <span>Level 2</span><a id="price" href="/studio/create-app">From <strong>$30</strong></a>
@@ -26,9 +26,9 @@ with sync_playwright() as pw:
       window.enabled=false
       window.chips=()=>Array.from(document.querySelectorAll("article div")).flatMap(e=>e.shadowRoot?[e.shadowRoot.textContent]:[])
       window.saved=false
-      const gig={url:"https://www.fiverr.com/studio/create-app?ref=card",tags:["ui","app"],seller:{country:"Italy"},queue:0,favorites:7}
+      const gig={url:"https://www.fiverr.com/studio/create-app?ref=card",tags:["ui","app"],seller:{country:"Italy",queue:15},queue:0,favorites:7}
       const source={kind:"imported",observedAt:"2026-06-01T00:00:00Z"}
-      const gigWorkspaceV1={sessions:[{market:"Fiverr",observations:[{gig,source}]}]}
+      const gigWorkspaceV1={sessions:[{market:"Fiverr",observations:[{gig,source},{gig:{url:gig.url,seller:{},favorites:8},source:{...source,observedAt:"2026-06-02T00:00:00Z"}}]}]}
       chrome.runtime={id:"test",onMessage:{addListener:f=>window.receive=f},sendMessage:async m=>new Promise(resolve=>receive(m,{id:"test",url:location.href,frameId:0},resolve))}
       chrome.storage={local:{get:async()=>({autoBadges:enabled,savedOverlay:saved,gigWorkspaceV1}),onChanged:{
         addListener:f=>listeners.add(f),removeListener:f=>listeners.delete(f)}}}
@@ -48,14 +48,14 @@ with sync_playwright() as pw:
         page.add_script_tag(path=str(root/"auto.js"))
     page.wait_for_function("chips().length===2")
     first, second = page.evaluate("chips()")
-    assert all(t in first for t in ["#logo","#art","★ 4.9","In queue 0","Italy"])
+    assert all(t in first for t in ["Online","12 favorites","#logo","#art","★ 4.9","In queue 0","Italy"])
     assert "Spain" not in second and "4.5" in second
     assert all(t in second for t in ["31 reviews","Level 2","Example Studio","From $30"])
     assert "Saved" not in second
     assert page.evaluate("!!document.querySelector('#price').nextElementSibling.shadowRoot")
     page.evaluate("saved=true;listeners.forEach(f=>f({savedOverlay:{newValue:true}}))")
     page.wait_for_function("chips()[1].includes('Saved · 2026-06-01')")
-    assert all(t in page.evaluate("chips()[1]") for t in ["#ui","In queue 0","Italy","7 favorites"])
+    assert all(t in page.evaluate("chips()[1]") for t in ["#ui","In queue 0","Italy","8 favorites","Seller queue 15","Saved · 2026-06-02"])
     page.evaluate("document.querySelectorAll('article')[1].insertAdjacentHTML('beforeend','<span>2 orders in queue</span>')")
     page.wait_for_function("chips()[1].includes('In queue 2')&&!chips()[1].includes('In queue 0')")
     page.evaluate("saved=false;listeners.forEach(f=>f({savedOverlay:{newValue:false}}))")

@@ -59,34 +59,38 @@ import { inspectVisible, normalizeCard, parsePrice } from "./reader.ts";
     if (gig.favorites !== null)
       field("favorites", gig.favorites + " favorites");
     field("country", gig.seller.country);
+    if (gig.seller.queue != null)
+      field("sellerQueue", "Seller queue " + gig.seller.queue);
+    field("status", gig.seller.status);
     field("tags", gig.tags);
     const record = saved.get(path);
-    const extra = [];
-    if (record) {
-      for (const key of ["tags", "queue", "country", "favorites"]) {
-        if (hidden.includes(key) || result.has(key) || record[key] == null)
-          continue;
-        if (key === "tags") extra.push(...chips(record.tags));
-        else
-          extra.push(
-            key === "queue"
-              ? "In queue " + record.queue
-              : key === "favorites"
-                ? record.favorites + " favorites"
-                : record.country,
-          );
-      }
-    }
-    if (extra.length)
-      parts.push(
+    const groups = new Map();
+    for (const [key, item] of Object.entries(record ?? {})) {
+      if (hidden.includes(key) || result.has(key)) continue;
+      const label =
         "Saved · " +
-          record.date +
-          " · " +
-          record.provider +
-          " · " +
-          record.confidence,
-        ...extra,
-      );
+        item.date +
+        " · " +
+        item.provider +
+        " · " +
+        item.confidence;
+      const group = groups.get(label) ?? [];
+      const v = item.value;
+      if (key === "tags") group.push(...chips(v));
+      else
+        group.push(
+          key === "queue"
+            ? "In queue " + v
+            : key === "sellerQueue"
+              ? "Seller queue " + v
+              : key === "favorites"
+                ? v + " favorites"
+                : v,
+        );
+      groups.set(label, group);
+    }
+    for (const [label, group] of groups)
+      if (group.length) parts.push(label, ...group);
     return {
       parts,
       anchor: anchor ? (anchor.closest('a,[role="link"]') ?? anchor) : null,
@@ -176,6 +180,7 @@ import { inspectVisible, normalizeCard, parsePrice } from "./reader.ts";
         "hidden",
         "style",
         "aria-hidden",
+        "aria-label",
         "data-testid",
         "inert",
       ],

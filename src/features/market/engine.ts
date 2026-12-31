@@ -110,6 +110,7 @@ export function analyzeMarket(s: Session, tier: string, now = Date.now()) {
         (g) => g.startingPrice || g.startingUSD != null,
       ).length,
       "Confirmed USD start": gigs.filter((g) => g.startingUSD != null).length,
+      "Seller queue": gigs.filter((g) => g.seller.queue != null).length,
       "Seller country": gigs.filter((g) => g.seller.country).length,
       "Seller reviews": gigs.filter(
         (g) => g.reviews !== null && g.reviewScope === "seller",

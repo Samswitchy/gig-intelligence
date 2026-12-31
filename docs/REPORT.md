@@ -14,7 +14,7 @@ The requested 0.4.4 version was already released at fe01c5e. This follow-up reta
 
 ## Evidence boundaries
 
-Supported sources are the active public URL, recognizable visible English labels, a manually entered observation, a user-supplied selection or authorized research JSON. A public path identifies the seller handle. Names, levels, countries, tags, starting price, favorites, queue, ratings, reviews and result labels depend on visible content. A rating followed by parentheses does not establish listing scope. Ambiguous or abbreviated counts stay unknown. Seller and unscoped reviews are excluded from listing concentration. No inference of buyer search volume or completed sales.
+Supported sources are the active public URL, recognizable visible English labels, a manually entered observation, a user-supplied selection or authorized research JSON and gig details CSV. A public path identifies the seller handle. Names, levels, countries, tags, starting price, favorites, queue, ratings, reviews and result labels depend on visible content. A rating followed by parentheses does not establish listing scope. Ambiguous or abbreviated counts stay unknown. Seller and unscoped reviews are excluded from listing concentration. No inference of buyer search volume or completed sales.
 
 No additional permissions or external provider. No hidden data collection, account access, private APIs or marketplace protection bypasses. Use only permitted information. A site grant alone cannot establish authorization. No independent verification of imported records or live supply of unavailable metrics. No claim of Fiverr Quick View parity.
 
@@ -22,4 +22,10 @@ No additional permissions or external provider. No hidden data collection, accou
 
 Node 24 tests include migration, recovery, duplicate identity, scoped metrics, price and provenance round trips, time boundaries and ambiguous inputs. See DEVELOPMENT.md for browser and Windows checks. The cloud Chromium policy sets ExtensionInstallBlocklist to all extensions. Native unpacked installation, real toolbar grants, live markup, locale differences and interaction with real marketplace controls remain unverified. Browser fixtures exercise packaged code with simulated Chrome APIs.
 
-Local results on Node 24 include 43 passing tests, successful TypeScript compilation and production build, and a verified ten-file ZIP. The synthetic automatic badge test passed with duplicate paths, ambiguous multi-listing markup, delayed updates, price changes, favorites, scoped review counts, saved data precedence and cleanup.
+Local results on Node 24 include 45 passing tests, successful TypeScript compilation and production build, and a verified ten-file ZIP. The synthetic automatic badge test passed with duplicate paths, ambiguous multi-listing markup, delayed updates, price changes, favorites, scoped review counts, saved data precedence and cleanup.
+
+### Seller details follow-up
+
+The reference extension obtains additional gig detail data beyond search cards. The search screenshot has a save control without a count. The reference collection count represents saves and the queue belongs to one listing. No authorized seller-wide feed was supplied.
+
+The shared reader recognizes visible seller location and presence labels, queue labels, and explicit favorite or save counts. The CSV preview supports up to 500 authorized gig rows. Seller totals are independent of listing queues. Partial observations no longer erase earlier saved badge fields. Tests exercise distinct dates, zero counts, missing fields, seller scope and CSV round trips. No new permissions or external connections.

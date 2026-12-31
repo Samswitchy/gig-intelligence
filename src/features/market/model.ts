@@ -9,6 +9,8 @@ export const seller = z.strictObject({
   name: label.nullable().optional(),
   id: label.nullable(),
   country: label.nullable(),
+  queue: count.optional(),
+  status: z.enum(["Online", "Offline"]).nullable().optional(),
   level: label.nullable(),
 });
 export const listing = z

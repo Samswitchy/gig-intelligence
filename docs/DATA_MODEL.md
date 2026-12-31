@@ -42,3 +42,5 @@ Null means unobserved. An empty tag list means explicitly no tags. Zero means ob
 ## 0.4.5 additive fields
 
 Session version 1 and workspace version 4 continue to accept prior records. Optional source.pageUrl holds a cleaned search or gig URL. source.reference retains the listing URL. An optional nullable gig.startingPrice contains the original normalized label, numeric amount and nullable currency. Validation re-parses the label and checks agreement with startingUSD. Bare dollar and pound symbols retain their amounts with unknown currency. US$, CA$, AU$, € and ₹ and explicit USD, CAD, AUD, EUR, GBP and INR codes are recognized for English numeric formats. No conversion or retroactive inference. Older strict readers may reject backups containing new fields.
+
+Optional nullable seller.queue holds an explicitly reported seller-wide active count. gig.queue remains listing-specific. seller.status stores an observed Online or Offline label. Existing sessions can omit both seller fields. CSV imports become low-confidence imported snapshots with separate observation and recording times. Unknown counts remain null.

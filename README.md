@@ -125,3 +125,17 @@ For authorized research, turn on **Include saved gig details** under Automatic s
 ## Unified marketplace research · 0.4.5
 
 Automatic badges and Review active tab use a shared visible-card reader. Automatic display saves nothing. Highlight a permitted title, review the preview and confirm to save. Use Add listing for another card on the same search. Check Research freshness and Known metrics on Dashboard or in Research Workspace. Review Competitors for prices and scoped counts and Keywords for observed tag frequency. Currency symbols are preserved and ambiguous dollars never enter USD statistics. Back up before upgrading. See [implementation report](docs/REPORT.md).
+
+### Missing seller details on search cards
+
+A heart icon alone gives no total. Favorites means saves. Reviews, completed orders and active queues are separate measures. Online or Offline requires explicit visible status text. Saved status is historical and never fills live search status.
+
+For a permitted public gig, use **Review active tab** on the gig page and confirm the preview. Recognized visible seller location, collection count and queued orders can then appear on a matching search card.
+
+To cover multiple listings at once, enable **Automatic search badges** and **Include saved gig details**, expand **Import authorized gig details** and download the CSV header. Use an authorized source with one row per gig and the exact columns below.
+
+```csv
+url,observedAt,country,queue,favorites,sellerQueue
+```
+
+Use public Fiverr gig URLs and UTC timestamps like 2025-01-01T12:00:00Z. Leave unknown metrics blank. Use whole numbers for counts. Only fill sellerQueue for an explicitly reported seller-wide total. Review the preview and confirm to save a separate local research session. Files are limited to 500 rows and 500 KB. Matching uses the exact gig path without query parameters. Visible card values take precedence. Each missing field uses its most recent saved evidence and shows the date, provider and confidence. Saved counts may be stale.

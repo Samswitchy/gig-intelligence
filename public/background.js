@@ -61,17 +61,25 @@ chrome.runtime.onMessage.addListener((message, sender, reply) => {
         if (!/^https:\/\/(www\.)?fiverr\.com$/.test(url.origin)) continue;
         const path = url.pathname.replace(/\/$/, "");
         const time = Date.parse(source.observedAt ?? source.recordedAt);
-        if ((latest.get(path)?.time ?? -Infinity) > time) continue;
-        latest.set(path, {
-          provider: provider ?? source.kind,
-          confidence: source.confidence ?? "unknown",
-          time,
-          date: source.observedAt?.slice(0, 10) ?? "undated",
+        const fields = latest.get(path) ?? {};
+        for (const [key, value] of Object.entries({
           tags: gig.tags,
           country: gig.seller.country,
           queue: gig.queue,
+          sellerQueue: gig.seller.queue,
           favorites: gig.favorites,
-        });
+        })) {
+          if (value == null || (fields[key]?.time ?? -Infinity) >= time)
+            continue;
+          fields[key] = {
+            value,
+            time,
+            provider: provider ?? source.kind,
+            confidence: source.confidence ?? "unknown",
+            date: source.observedAt?.slice(0, 10) ?? "undated",
+          };
+        }
+        latest.set(path, fields);
       }
     }
     return [...latest];
