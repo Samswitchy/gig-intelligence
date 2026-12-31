@@ -1,4 +1,5 @@
-export const keywords = [
+import type { Keyword } from "../../lib/research";
+export const keywords: Keyword[] = [
   {
     name: "Logo design",
     volume: 12800,
@@ -42,4 +43,3 @@ export const keywords = [
     trend: [4, 3, 6, 4, 5, 9, 8, 11],
   },
 ];
-export const opportunities = keywords.filter((k) => k.competition === "Low");

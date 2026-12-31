@@ -14,8 +14,11 @@ import {
 } from "lucide-react";
 import { load, save, type Workspace } from "../lib/storage";
 import { Dashboard, KeywordRows } from "../components/Dashboard";
-import { keywords, opportunities } from "../features/keywords/mock";
-import { competitors } from "../features/competitors/mock";
+import { keywords } from "../features/keywords/mock";
+import { Compare } from "../features/competitors/Compare";
+import { Research } from "../features/keywords/Research";
+import { History } from "../features/performance/History";
+import { score } from "../lib/research";
 import { Optimizer } from "../features/seo-analyzer/Optimizer";
 import { blank, analyze } from "../features/seo-analyzer/checks";
 
@@ -34,7 +37,7 @@ export function App() {
   const [error, setError] = useState("");
   const [page, setPage] = useState<Page>("Dashboard");
   const [menu, setMenu] = useState(false);
-  const [query, setQuery] = useState("");
+
   const [onlySaved, setOnlySaved] = useState(false);
   const [draft, setDraft] = useState(blank);
   const [editing, setEditing] = useState<string>();
@@ -55,21 +58,13 @@ export function App() {
   function go(next: Page) {
     setPage(next);
     setMenu(false);
-    setQuery("");
+
     setOnlySaved(false);
     window.scrollTo(0, 0);
   }
 
-  const rows =
-    page === "Dashboard"
-      ? keywords.slice(0, 4)
-      : page === "Opportunities"
-        ? opportunities
-        : keywords.filter(
-            (k) =>
-              k.name.toLowerCase().includes(query.trim().toLowerCase()) &&
-              (!onlySaved || saved.includes(k.name)),
-          );
+  const source = data.custom ? data.imports : keywords;
+  const rows = [...source].sort((a, b) => b.growth - a.growth).slice(0, 4);
   return (
     <div
       className={compact ? "compact" : ""}
@@ -91,7 +86,11 @@ export function App() {
             <ChartNoAxesCombined size={21} />
           </span>
           <b className="brand">Gig Intelligence</b>
-          <span className="badge">Mock data</span>
+          {["Keywords", "Opportunities", "Dashboard"].includes(page) && (
+            <span className="badge">
+              {data.custom ? "Imported" : "Mock data"}
+            </span>
+          )}
           <button aria-label="Open settings" onClick={() => go("Settings")}>
             <Settings size={20} />
           </button>
@@ -124,36 +123,31 @@ export function App() {
             <Dashboard
               month={month}
               setMonth={(month) => update({ month })}
-              count={saved.length}
-              open={(p) => {
+              count={source.filter((k) => saved.includes(k.name)).length}
+              imported={data.custom ? source.length : 0}
+              opportunityCount={
+                source.filter((k) => score(k).opportunity >= 60).length
+              }
+              open={(p, only) => {
                 go(p);
-                setOnlySaved(p === "Keywords");
+                setOnlySaved(!!only);
               }}
             />
           )}
-          {page === "Keywords" && (
-            <>
-              <input
-                type="search"
-                aria-label="Search keywords"
-                placeholder="Search keywords"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-              />
-              <label>
-                <input
-                  type="checkbox"
-                  checked={onlySaved}
-                  onChange={(e) => setOnlySaved(e.target.checked)}
-                />{" "}
-                Saved only ({saved.length})
-              </label>
-            </>
+          {(page === "Keywords" || page === "Opportunities") && (
+            <Research
+              key={page}
+              data={data}
+              update={update}
+              initialSaved={onlySaved}
+              finder={page === "Opportunities"}
+              optimize={(phrase) => {
+                setDraft({ ...draft, keyword: phrase });
+                go("Gig Optimizer");
+              }}
+            />
           )}
-          {page === "Opportunities" && (
-            <p>Sample keywords with low competition.</p>
-          )}
-          {["Dashboard", "Keywords", "Opportunities"].includes(page) && (
+          {page === "Dashboard" && (
             <>
               <KeywordRows
                 rows={rows}
@@ -172,15 +166,7 @@ export function App() {
               </p>
             </>
           )}
-          {page === "Competitors" &&
-            competitors.map((c) => (
-              <article className="card row" key={c.name}>
-                <b>{c.name}</b>
-                <p>
-                  {c.service} · From ${c.price}
-                </p>
-              </article>
-            ))}
+          {page === "Competitors" && <Compare data={data} update={update} />}
           {page === "Gig Optimizer" && (
             <Optimizer
               draft={draft}
@@ -191,6 +177,7 @@ export function App() {
                 const gig = {
                   ...draft,
                   title: draft.title.trim(),
+                  history: gigs.find((g) => g.id === editing)?.history ?? [],
                   id: editing ?? crypto.randomUUID(),
                 };
                 update({
@@ -212,33 +199,39 @@ export function App() {
                   : "No saved gigs yet."}
               </p>
               {gigs.map((g) => (
-                <div
-                  key={g.id}
-                  className="card row flex items-center justify-between gap-3"
-                >
-                  <button
-                    className="text-left break-all"
-                    onClick={() => {
-                      setDraft(g);
-                      setEditing(g.id);
-                      go("Gig Optimizer");
-                    }}
-                  >
-                    {g.title}
-                    <small>{analyze(g).score}/100</small>
-                  </button>
-                  <button
-                    aria-label={"Remove " + g.title}
-                    onClick={() => {
-                      if (editing === g.id) {
-                        setEditing(undefined);
-                        setDraft(blank);
-                      }
-                      update({ gigs: gigs.filter((x) => x !== g) });
-                    }}
-                  >
-                    <Trash2 size={18} />
-                  </button>
+                <div key={g.id} className="card row space-y-3">
+                  <div className="flex items-center justify-between gap-3">
+                    <button
+                      className="text-left break-all"
+                      onClick={() => {
+                        setDraft(g);
+                        setEditing(g.id);
+                        go("Gig Optimizer");
+                      }}
+                    >
+                      {g.title}
+                      <small>{analyze(g).score}/100</small>
+                    </button>
+                    <button
+                      aria-label={"Remove " + g.title}
+                      onClick={() => {
+                        if (
+                          !confirm(
+                            "Remove this draft and all recorded performance?",
+                          )
+                        )
+                          return;
+                        if (editing === g.id) {
+                          setEditing(undefined);
+                          setDraft(blank);
+                        }
+                        update({ gigs: gigs.filter((x) => x !== g) });
+                      }}
+                    >
+                      <Trash2 size={18} />
+                    </button>
+                  </div>
+                  <History data={data} update={update} gig={g} />
                 </div>
               ))}
               <button
@@ -266,9 +259,9 @@ export function App() {
               </label>
               <h2>Data & privacy</h2>
               <p>
-                Market figures and competitors are fictional. Bookmarks, drafts
-                and preferences stay in this browser. No Fiverr account is
-                connected.
+                Mock examples are fictional. Imports, observations, history,
+                bookmarks, drafts and preferences stay in this browser. No
+                Fiverr account is connected.
               </p>
             </section>
           )}

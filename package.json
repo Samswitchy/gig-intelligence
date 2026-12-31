@@ -1,22 +1,25 @@
 {
   "name": "fiverr-gig-intelligence",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.2.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "typecheck": "tsc --noEmit",
     "watch": "vite build --watch",
-    "test": "node --test tests/optimizer.test.mjs"
+    "test": "node --test tests/*.test.mjs",
+    "package": "npm test && npm run build && node scripts/package.mjs"
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.3.5",
     "@types/chrome": "^0.3.10",
     "@types/node": "^24.19.5",
+    "@types/papaparse": "^5.5.3",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.4.0",
+    "fflate": "^0.8.4",
     "prettier": "^3.10.3",
     "tailwindcss": "^4.3.5",
     "typescript": "^6.0.3",
@@ -24,7 +27,9 @@
   },
   "dependencies": {
     "lucide-react": "^1.98.0",
+    "papaparse": "^5.7.2",
     "react": "^19.3.1",
-    "react-dom": "^19.3.1"
+    "react-dom": "^19.3.1",
+    "zod": "^4.6.7"
   }
 }

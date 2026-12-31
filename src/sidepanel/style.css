@@ -182,3 +182,26 @@ button.card:hover {
     display: none;
   }
 }
+main {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: #00785b;
+}
+main select:not(.chart select) {
+  max-width: 100%;
+  padding: 8px;
+  border: 1px solid #cadbd7;
+  background: white;
+  border-radius: 8px;
+}
+input[type="number"],
+input[type="date"] {
+  min-width: 0;
+}
+button:disabled {
+  opacity: 0.55;
+}
