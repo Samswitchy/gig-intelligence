@@ -1,8 +1,6 @@
-import './style.css'
+import { createElement } from "react";
+import { createRoot } from "react-dom/client";
+import { App } from "./App";
+import "./style.css";
 
-const list = document.querySelector('ul')!
-for (const tool of ['SEO analyzer', 'Keywords', 'Competitors', 'Opportunities']) {
-  const item = document.createElement('li')
-  item.textContent = tool
-  list.append(item)
-}
+createRoot(document.getElementById("root")!).render(createElement(App));
