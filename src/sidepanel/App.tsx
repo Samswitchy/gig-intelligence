@@ -11,14 +11,13 @@ import {
   ChartNoAxesCombined,
   X,
   Trash2,
-  Check,
-  Minus,
 } from "lucide-react";
 import { load, save, type Workspace } from "../lib/storage";
 import { Dashboard, KeywordRows } from "../components/Dashboard";
 import { keywords, opportunities } from "../features/keywords/mock";
 import { competitors } from "../features/competitors/mock";
-import { checks } from "../features/seo-analyzer/checks";
+import { Optimizer } from "../features/seo-analyzer/Optimizer";
+import { blank, analyze } from "../features/seo-analyzer/checks";
 
 const pages = {
   Dashboard: LayoutDashboard,
@@ -37,7 +36,8 @@ export function App() {
   const [menu, setMenu] = useState(false);
   const [query, setQuery] = useState("");
   const [onlySaved, setOnlySaved] = useState(false);
-  const [title, setTitle] = useState("");
+  const [draft, setDraft] = useState(blank);
+  const [editing, setEditing] = useState<string>();
   useEffect(() => {
     load()
       .then(setData)
@@ -59,7 +59,7 @@ export function App() {
     setOnlySaved(false);
     window.scrollTo(0, 0);
   }
-  const clean = title.trim();
+
   const rows =
     page === "Dashboard"
       ? keywords.slice(0, 4)
@@ -182,69 +182,60 @@ export function App() {
               </article>
             ))}
           {page === "Gig Optimizer" && (
-            <>
-              <label>
-                Gig title
-                <input
-                  type="text"
-                  value={title}
-                  onChange={(e) => setTitle(e.target.value)}
-                  placeholder="I will create a custom logo design"
-                />
-              </label>
-              <section className="card row space-y-3">
-                <h2>Title checklist</h2>
-                {checks(clean).map(([text, pass]) => (
-                  <div key={text} className="flex gap-2 items-center">
-                    {pass ? (
-                      <Check className="text-emerald-700" aria-label="Passed" />
-                    ) : (
-                      <Minus aria-label="Pending" />
-                    )}
-                    {text}
-                  </div>
-                ))}
-                <p>These are local suggestions. They don’t predict ranking.</p>
-              </section>
-              <button
-                className="primary"
-                disabled={!clean || gigs.includes(clean)}
-                onClick={() => {
-                  update({ gigs: [clean, ...gigs] });
-                  setTitle("");
-                  go("My Gigs");
-                }}
-              >
-                {gigs.includes(clean) ? "Already saved" : "Save to My Gigs"}
-              </button>
-            </>
+            <Optimizer
+              draft={draft}
+              saved={saved}
+              change={setDraft}
+              editing={!!editing}
+              save={() => {
+                const gig = {
+                  ...draft,
+                  title: draft.title.trim(),
+                  id: editing ?? crypto.randomUUID(),
+                };
+                update({
+                  gigs: editing
+                    ? gigs.map((g) => (g.id === editing ? gig : g))
+                    : [gig, ...gigs],
+                });
+                setDraft(blank);
+                setEditing(undefined);
+                go("My Gigs");
+              }}
+            />
           )}
           {page === "My Gigs" && (
             <>
               <p>
                 {gigs.length
                   ? "Saved locally on this device."
-                  : "No saved titles yet."}
+                  : "No saved gigs yet."}
               </p>
               {gigs.map((g) => (
                 <div
-                  key={g}
+                  key={g.id}
                   className="card row flex items-center justify-between gap-3"
                 >
                   <button
                     className="text-left break-all"
                     onClick={() => {
-                      setTitle(g);
+                      setDraft(g);
+                      setEditing(g.id);
                       go("Gig Optimizer");
                     }}
                   >
-                    {g}
+                    {g.title}
+                    <small>{analyze(g).score}/100</small>
                   </button>
                   <button
-                    aria-label={"Remove " + g}
-                    onClick={() =>
-                      update({ gigs: gigs.filter((x) => x !== g) })
-                    }
+                    aria-label={"Remove " + g.title}
+                    onClick={() => {
+                      if (editing === g.id) {
+                        setEditing(undefined);
+                        setDraft(blank);
+                      }
+                      update({ gigs: gigs.filter((x) => x !== g) });
+                    }}
                   >
                     <Trash2 size={18} />
                   </button>
@@ -253,11 +244,12 @@ export function App() {
               <button
                 className="primary"
                 onClick={() => {
-                  setTitle("");
+                  setDraft(blank);
+                  setEditing(undefined);
                   go("Gig Optimizer");
                 }}
               >
-                New gig title
+                New gig
               </button>
             </>
           )}
@@ -274,7 +266,7 @@ export function App() {
               </label>
               <h2>Data & privacy</h2>
               <p>
-                Market figures and competitors are fictional. Bookmarks, titles
+                Market figures and competitors are fictional. Bookmarks, drafts
                 and preferences stay in this browser. No Fiverr account is
                 connected.
               </p>

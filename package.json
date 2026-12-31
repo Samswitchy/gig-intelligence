@@ -7,7 +7,8 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "typecheck": "tsc --noEmit",
-    "watch": "vite build --watch"
+    "watch": "vite build --watch",
+    "test": "node --test tests/optimizer.test.mjs"
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.3.5",

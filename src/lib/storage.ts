@@ -1,6 +1,7 @@
+import { blank, type Draft } from "../features/seo-analyzer/checks";
 export type Workspace = {
   saved: string[];
-  gigs: string[];
+  gigs: (Draft & { id: string })[];
   compact: boolean;
   month: boolean;
 };
@@ -19,14 +20,31 @@ export async function load(): Promise<Workspace> {
     : JSON.parse(localStorage.getItem(key) ?? "null");
   if (data == null) return initial;
   if (
-    ![data.gigs, data.saved].every(
+    !Array.isArray(data.gigs) ||
+    !data.gigs.every(
+      (g: unknown) =>
+        typeof g === "string" ||
+        (g &&
+          typeof g === "object" &&
+          ["id", "title", "description", "keyword"].every(
+            (k) => typeof (g as Record<string, unknown>)[k] === "string",
+          )),
+    ) ||
+    ![data.saved].every(
       (a) => Array.isArray(a) && a.every((x) => typeof x === "string"),
     ) ||
     typeof data.month !== "boolean" ||
     typeof data.compact !== "boolean"
   )
     throw Error("Invalid workspace");
-  return data;
+  return {
+    ...data,
+    gigs: data.gigs.map((g: string | Workspace["gigs"][number]) =>
+      typeof g === "string"
+        ? { ...blank, title: g, id: crypto.randomUUID() }
+        : g,
+    ),
+  };
 }
 
 export async function save(data: Workspace) {

@@ -44,4 +44,12 @@ Bookmark Logo design, change the chart period, check Saved only in Keywords and 
 - src/features holds fictional keyword and competitor fixtures and local SEO checklist rules. Opportunities filter low-competition keywords. Dashboard chart figures are independent examples. The period selector only affects that chart. Keyword metrics always cover 30 days.
 - src/lib/storage.ts validates and loads gigWorkspaceV1 before enabling edits. Changes update the UI immediately and write a complete snapshot to chrome.storage.local. Failed saves display a warning. The standalone preview has separate data. Unsaved drafts and navigation reset on reload. Concurrent panels can overwrite each other's changes. There is no cloud sync or encryption layer.
 
-The checklist cannot predict ranking or publish gigs. Saving a revised title adds a separate entry. The smoke test is manual.
+The checklist cannot predict ranking or publish gigs. Editing an existing gig updates its saved draft. The browser smoke test is manual.
+
+## Gig Optimizer
+
+Choose a bookmarked keyword or enter a custom phrase, then draft a title and description. Save from the editor and reopen the draft in My Gigs. Existing title-only entries become drafts with empty keyword and description fields on the next save.
+
+The local 100-point rubric rewards the “I will” opening (10), a 20–80 character title (15), one title keyword occurrence (25), at least 50 description words (20), the keyword within the first 40 words (20), and one to three description occurrences (10). Matching ignores case and punctuation and compares whole words. These are editorial suggestions, independent of Fiverr. Word counts are approximate for languages without spaces.
+
+Run `npm.cmd test` with Node 24 for scoring regression tests.
