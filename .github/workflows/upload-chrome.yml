@@ -1,0 +1,17 @@
+name: Attach verified Chrome 0.4.3 package
+on:
+  push:
+    branches: [release/chrome-0.4.3]
+permissions:
+  contents: write
+jobs:
+  attach:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: echo "f6bdc3f8c93fffcba4c6f849ccdf6c88d741edfd2146933620d1bf9de438ecc5  gig-intelligence-0.4.3.zip" | sha256sum -c -
+      - run: gh release upload v0.4.3 gig-intelligence-0.4.3.zip
+        env:
+          GH_TOKEN: ${{ github.token }}
