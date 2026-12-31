@@ -1,6 +1,6 @@
 # Gig Intelligence privacy policy
 
-Version 0.4.5
+Version 0.4.6
 
 Gig Intelligence works locally. It does not access browsing history, cookies, credentials or marketplace accounts. It does not send data to the developer or third parties. There are no analytics, advertising or tracking services.
 
@@ -29,3 +29,5 @@ Automatic display also recognizes visible seller names, levels, prices, favorite
 Confirmed page observations may retain both the canonical search page URL including its search term and the listing URL, plus the displayed price and detected currency. These fields travel with exported research and backups. No new access grant is required in 0.4.5.
 
 The optional gig details CSV preview runs locally. Confirming saves the canonical URL, seller handle, supplied country and counts, source and timestamps in research storage and backups. Only import information you may display publicly. Enabling saved overlays exposes displayed values to the marketplace page. The extension makes no extra gig requests. Seller presence saved during explicit review is historical.
+
+In 0.4.6, Review visible listings and Add visible listings transfer supported visible cards from the active public search to a temporary panel preview only on request. Saving stores matching rows locally. Optional saved fields include tags and scoped reviews with separate evidence dates. Automatic tag summaries are visible on the marketplace page. A site may see displayed summaries. No new permission, external feed or unattended page requests are used.

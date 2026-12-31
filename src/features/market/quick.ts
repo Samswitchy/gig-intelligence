@@ -1,3 +1,4 @@
+import { stars, reviews } from "./display.ts";
 import type { Snapshot } from "./model.ts";
 import { marketplace } from "./page.ts";
 export const options = {
@@ -14,7 +15,7 @@ export const options = {
 };
 export type Field = keyof typeof options;
 export function badges(
-  { gig: g, source, provider }: Snapshot,
+  { gig: g, source, provider, inherited }: Snapshot,
   hidden: Field[] = [],
 ) {
   const page = g.url && marketplace(g.url);
@@ -26,12 +27,8 @@ export function badges(
     hidden.includes("favorites") || g.favorites === null
       ? null
       : "Favorites " + g.favorites,
-    hidden.includes("ratings") || g.reviews === null
-      ? null
-      : g.reviewScope + " reviews " + g.reviews,
-    !hidden.includes("ratings") && g.rating != null
-      ? g.ratingScope + " rating " + g.rating
-      : null,
+    !hidden.includes("ratings") && stars(g),
+    !hidden.includes("ratings") && reviews(g),
     !hidden.includes("price") && g.startingPrice
       ? g.startingPrice.label
       : !hidden.includes("price") && g.startingUSD != null
@@ -43,6 +40,11 @@ export function badges(
     !hidden.includes("status") && g.seller.status
       ? "Observed " + g.seller.status
       : null,
+    !hidden.includes("ratings") &&
+    g.reviewScope !== "seller" &&
+    g.seller.reviews != null
+      ? "seller reviews " + g.seller.reviews
+      : null,
     !hidden.includes("country") && g.seller.country,
   ].filter((v): v is string => typeof v === "string" && !!v);
   const tags = hidden.includes("tags") ? [] : [...new Set(g.tags ?? [])];
@@ -52,6 +54,20 @@ export function badges(
     source.kind,
     provider,
     source.observedAt ?? "Observation time unknown",
+    ...Object.entries(inherited ?? {})
+      .filter(
+        ([k]) =>
+          !hidden.includes(k.endsWith("Reviews") ? "ratings" : (k as Field)),
+      )
+      .map(
+        ([key, v]) =>
+          "Saved " +
+          key +
+          " · " +
+          v.provider +
+          " · " +
+          (v.source.observedAt ?? "undated"),
+      ),
   ].join(" · ");
   return {
     path: new URL(page.url).pathname,

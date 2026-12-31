@@ -1,4 +1,6 @@
+import { stars, reviews } from "./display.ts";
 import { inspectVisible, normalizeCard, parsePrice } from "./reader.ts";
+import { flag } from "./flags.ts";
 // A display-only overlay. Keep all page text in the isolated world of this tab.
 (() => {
   const onSearch = () =>
@@ -51,14 +53,15 @@ import { inspectVisible, normalizeCard, parsePrice } from "./reader.ts";
     field("name", gig.seller.name);
     field("level", gig.seller.level);
     field("price", gig.startingPrice?.label);
-    if (gig.rating !== null)
-      field("ratings", gig.ratingScope + " ★ " + gig.rating);
-    if (gig.reviews !== null)
-      field("ratings", gig.reviews + " reviews (" + gig.reviewScope + ")");
+    field("ratings", stars(gig));
+    field("ratings", reviews(gig));
     if (gig.queue !== null) field("queue", "In queue " + gig.queue);
     if (gig.favorites !== null)
       field("favorites", gig.favorites + " favorites");
-    field("country", gig.seller.country);
+    if (gig.seller.reviews != null && gig.reviewScope !== "seller")
+      field("ratings", gig.seller.reviews + " seller reviews");
+    if (gig.seller.country)
+      field("country", flag(gig.seller.country) + " " + gig.seller.country);
     if (gig.seller.queue != null)
       field("sellerQueue", "Seller queue " + gig.seller.queue);
     field("status", gig.seller.status);
@@ -67,16 +70,28 @@ import { inspectVisible, normalizeCard, parsePrice } from "./reader.ts";
     const groups = new Map();
     for (const [key, item] of Object.entries(record ?? {})) {
       if (hidden.includes(key) || result.has(key)) continue;
+      if (key.endsWith("Reviews") && hidden.includes("ratings")) continue;
+      if (
+        key === "sellerReviews" &&
+        (gig.reviewScope === "seller" || gig.seller.reviews != null)
+      )
+        continue;
+      if (key === "listingReviews" && gig.reviewScope === "listing") continue;
       const label =
         "Saved · " +
         item.date +
         " · " +
         item.provider +
         " · " +
-        item.confidence;
+        (item.confidence === "unknown"
+          ? "confidence unrated"
+          : item.confidence);
       const group = groups.get(label) ?? [];
       const v = item.value;
       if (key === "tags") group.push(...chips(v));
+      else if (key === "country") group.push(flag(v) + " " + v);
+      else if (key === "sellerReviews") group.push(v + " seller reviews");
+      else if (key === "listingReviews") group.push(v + " listing reviews");
       else
         group.push(
           key === "queue"
@@ -120,6 +135,12 @@ import { inspectVisible, normalizeCard, parsePrice } from "./reader.ts";
         (label.startsWith("#")
           ? "color:#065f46;background:#d1fae5"
           : "color:#164e63;background:#ecfeff");
+      if (/favorites$/.test(label))
+        chip.style.cssText += ";background:#ffe4e6;color:#9f1239";
+      if (/^(In queue|Seller queue)/.test(label))
+        chip.style.cssText += ";background:#dcfce7;color:#166534";
+      if (/seller reviews/.test(label))
+        chip.style.cssText += ";background:#fef3c7;color:#92400e";
       if (label === "GI")
         chip.style.cssText += ";background:#047857;color:white";
       if (label.startsWith("Saved ·"))
@@ -132,10 +153,20 @@ import { inspectVisible, normalizeCard, parsePrice } from "./reader.ts";
     else card.append(host);
     mounted.set(card, { host, signature });
   }
+  const focus = document.createElement("details");
+  focus.style.cssText =
+    "position:fixed;bottom:12px;left:12px;z-index:9999;background:#083d37;color:white;border-radius:10px;padding:10px;font:13px/1.6 system-ui;max-width:260px;max-height:45vh;overflow:auto";
+  const summary = document.createElement("summary"),
+    list = document.createElement("div");
+  summary.style.cursor = "pointer";
+  focus.append(summary, list);
   function refresh() {
     if (disposed) return;
     if (!onSearch()) return stop();
     observer.disconnect();
+    const counts = new Map();
+    let tagged = 0,
+      fromSaved = 0;
     const keep = new Set(),
       seen = new Set();
     for (const card of document.querySelectorAll(cards)) {
@@ -157,6 +188,17 @@ import { inspectVisible, normalizeCard, parsePrice } from "./reader.ts";
       const input = inspectVisible(location.href, false, card);
       const gig = input && normalizeCard(input);
       if (!gig || seen.has(gig.id)) continue;
+      const tags = gig.tags ?? saved.get(gig.id)?.tags?.value;
+      if (!hidden.includes("tags") && tags?.length) {
+        tagged++;
+        if (!gig.tags) fromSaved++;
+        for (const t of new Set(
+          tags.map((t) =>
+            t.normalize("NFKC").toLowerCase().trim().replace(/\s+/gu, " "),
+          ),
+        ))
+          counts.set(t, (counts.get(t) ?? 0) + 1);
+      }
       const { parts, anchor } = values(card, gig, gig.id);
       if (parts.length) {
         draw(card, parts, anchor);
@@ -169,6 +211,19 @@ import { inspectVisible, normalizeCard, parsePrice } from "./reader.ts";
         host.remove();
         mounted.delete(card);
       }
+    if (tagged) {
+      summary.textContent = "Top focus keywords · " + tagged + " tagged gigs";
+      list.replaceChildren();
+      for (const [tag, n] of [...counts]
+        .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+        .slice(0, 10)) {
+        const line = document.createElement("div");
+        line.textContent = tag + " · " + n;
+        list.append(line);
+      }
+      list.append("Listings per tag · " + fromSaved + " from saved evidence");
+      if (!focus.isConnected) document.body.append(focus);
+    } else focus.remove();
     observer.observe(document.body, {
       subtree: true,
       childList: true,
@@ -212,6 +267,7 @@ import { inspectVisible, normalizeCard, parsePrice } from "./reader.ts";
     observer.disconnect();
     for (const { host } of mounted.values()) host.remove();
     mounted.clear();
+    focus.remove();
     chrome.storage.local.onChanged.removeListener(changed);
     removeEventListener("scroll", schedule, true);
     removeEventListener("resize", schedule);

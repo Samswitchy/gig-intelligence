@@ -4,6 +4,7 @@ import { marketplace } from "./page.ts";
 import { session } from "./model.ts";
 
 export const columns = "url,observedAt,country,queue,favorites,sellerQueue";
+export const extendedColumns = columns + ",tags,sellerReviews,listingReviews";
 export function readMetrics(csv: string) {
   const parsed = Papa.parse<string[]>(csv, {
     delimiter: ",",
@@ -12,7 +13,7 @@ export function readMetrics(csv: string) {
   const [header, ...rows] = parsed.data;
   if (
     parsed.errors.length ||
-    header?.join(",") !== columns ||
+    ![columns, extendedColumns].includes(header?.join(",")) ||
     !rows.length ||
     rows.length > 500
   )
@@ -20,17 +21,19 @@ export function readMetrics(csv: string) {
   const seen = new Set<string>();
   const now = new Date().toISOString();
   const observations = rows.map((row, index) => {
-    const [raw, at, country, q, f, s] = row.map((x) => x.trim());
+    const [raw, at, country, q, f, s, rawTags = "", sr = "", lr = ""] = row.map(
+      (x) => x.trim(),
+    );
     const page = marketplace(raw);
     const error = Error(
       "Check URL, UTC date, country and counts on row " + (index + 2) + ".",
     );
     if (
-      row.length !== 6 ||
+      row.length !== header.length ||
       page?.kind !== "Gig candidate" ||
       !z.iso.datetime().safeParse(at).success ||
       Date.parse(at) > Date.parse(now) ||
-      (!country && !q && !f && !s) ||
+      (!country && !q && !f && !s && !rawTags && !sr && !lr) ||
       (country && !/^[\p{L}][\p{L} .’'-]{1,69}$/u.test(country))
     )
       throw error;
@@ -43,6 +46,13 @@ export function readMetrics(csv: string) {
       if (!/^\d+$/.test(value) || Number(value) > 1e9) throw error;
       return Number(value);
     }
+    const tags = rawTags ? rawTags.split("|").map((t) => t.trim()) : null;
+    if (
+      tags &&
+      (tags.length > 50 ||
+        tags.some((t) => !t || t.length > 100 || /^[-+=@]/.test(t)))
+    )
+      throw error;
     return {
       id: crypto.randomUUID(),
       provider: "import",
@@ -62,14 +72,15 @@ export function readMetrics(csv: string) {
           country: country || null,
           level: null,
           queue: count(s),
+          reviews: count(sr),
         },
         queue: count(q),
         favorites: count(f),
-        tags: null,
+        tags,
         rating: null,
-        reviews: null,
+        reviews: count(lr),
         ratingScope: "unknown",
-        reviewScope: "unknown",
+        reviewScope: lr ? "listing" : "unknown",
         position: null,
         packages: null,
       },

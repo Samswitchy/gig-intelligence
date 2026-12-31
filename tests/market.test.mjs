@@ -269,7 +269,7 @@ test("badge fields preserve known zero, scope and absence", () => {
     }),
   );
   assert.equal(b.path, "/studio/design-art");
-  assert.match(b.text, /Queue 0 · seller reviews 3/);
+  assert.match(b.text, /Queue 0 · 3 reviews \(seller\)/);
   assert.doesNotMatch(b.text, /Favorites/);
   assert.equal(badges(first), null);
 });
@@ -444,7 +444,7 @@ test("coverage and freshness exclude repeats, future dates and missing timestamp
   assert.deepEqual(d.freshness, { recent: 1, older: 1, unknown: 2 });
   assert.equal(d.coverage["Listing reviews"], 1);
 });
-test("contradictory data, abbreviations and ambiguous prices remain unknown", () => {
+test("separate review scopes, abbreviations and ambiguous prices remain unknown", () => {
   const g = normalizeCard({
     ...card,
     lines: [
@@ -455,7 +455,9 @@ test("contradictory data, abbreviations and ambiguous prices remain unknown", ()
       "From USD 40",
     ],
   });
-  assert.equal(g.reviews, null);
+  assert.equal(g.reviews, 5);
+  assert.equal(g.reviewScope, "listing");
+  assert.equal(g.seller.reviews, 3);
   assert.equal(g.favorites, null);
   assert.equal(g.startingPrice, null);
 });

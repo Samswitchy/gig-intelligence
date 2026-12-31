@@ -8,7 +8,8 @@ import {
   saveBadgeFields,
   type Controls,
 } from "../../lib/storage";
-import { columns, readMetrics } from "./metrics";
+import { SearchBatch } from "./SearchBatch";
+import { extendedColumns as columns, readMetrics } from "./metrics";
 import { marketplace } from "./page";
 import { session, type Session } from "./model";
 import { latest, gigIdentity } from "./engine";
@@ -348,7 +349,8 @@ export function Context({
                 a file you have permission to use. Enter UTC dates like
                 2026-01-01T12:00:00Z. Leave unknowns blank. Queue is per gig.
                 Supply sellerQueue only for an explicit seller total. Favorites
-                are saves.
+                are saves. Separate tags with | and keep seller and listing
+                reviews separate.
               </p>
               <a
                 download="gig-details.csv"
@@ -391,7 +393,9 @@ export function Context({
                         {g.id} · {source.observedAt} ·{" "}
                         {g.seller.country ?? "Unknown country"} · Gig queue{" "}
                         {g.queue ?? "—"} · Favorites {g.favorites ?? "—"} ·
-                        Seller queue {g.seller.queue ?? "—"}
+                        Seller queue {g.seller.queue ?? "—"} · Seller reviews{" "}
+                        {g.seller.reviews ?? "—"} · Listing reviews{" "}
+                        {g.reviews ?? "—"} · Tags {g.tags?.join(", ") ?? "—"}
                       </p>
                     ))}
                   </div>
@@ -412,6 +416,14 @@ export function Context({
           )}
         </>
       )}
+      <SearchBatch
+        sessions={data.sessions}
+        enrich={savedOverlay && auto}
+        save={(s) => {
+          update({ sessions: [s, ...data.sessions] });
+          select(s.id);
+        }}
+      />
       <button className="primary" onClick={() => void review(true)}>
         Review active tab
       </button>
@@ -489,13 +501,19 @@ export function Context({
             <div className="chart space-y-2">
               <b>{item.gig.title}</b>
               <p>
-                {item.gig.seller.name ?? "Name unknown"} · @{item.gig.seller.id}{" "}
-                · {item.gig.seller.level ?? "Level unknown"} · {item.gig.url}
+                {[
+                  item.gig.seller.name,
+                  "@" + item.gig.seller.id,
+                  item.gig.seller.level,
+                  item.gig.url,
+                ]
+                  .filter(Boolean)
+                  .join(" · ")}
               </p>
               <p>{badges(item)?.text ?? "No additional metrics visible"}</p>
               <small>
-                Visible page preview · Low confidence · Missing fields are
-                unknown
+                Visible page preview · Low confidence · Only displayed values
+                are included
               </small>
             </div>
           )}

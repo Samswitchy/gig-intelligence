@@ -185,6 +185,21 @@ with sync_playwright() as pw:
     expect(fixture.locator("article + div")).to_have_count(0)
     inspect.click()
     fixture.set_content('<main><h2>1,234 freelancers available</h2><article><a href="/studio/design-art">Custom icon</a><span>0 orders in queue</span><span data-testid="seller-name">Example Studio</span><span data-testid="gig-rating">4.8</span><span>Gig tags: design, art</span><span hidden>100 favorites</span></article><article><a href="/other/other-art">Other</a></article></main>')
+    page.get_by_text("Review visible listings",exact=True).click()
+    sample=render()
+    assert len(sample["cards"])==2 and "1,234 freelancers available" in sample["labels"]
+    page.evaluate("v=>window.sample=v",sample)
+    page.evaluate("()=>{window.oldScript=chrome.scripting.executeScript;chrome.scripting.executeScript=async()=>[{result:window.sample}]}")
+    page.get_by_text("Review visible listings",exact=True).click()
+    expect(page.get_by_text("Save 2 listings",exact=True)).to_be_visible()
+    page.get_by_text("Add visible listings",exact=True).click()
+    page.get_by_label("Filter visible gigs").fill("Custom icon")
+    expect(page.get_by_text("Save 1 listing",exact=True)).to_be_visible()
+    page.get_by_text("Save 1 listing",exact=True).click()
+    page.wait_for_function("()=>JSON.parse(localStorage.gigWorkspaceV1).sessions.some(s=>s.method==='Visible search batch' && s.observations.length===1 && s.observations[0].gig.queue===0)")
+    saved(page)
+    page.evaluate("()=>{chrome.scripting.executeScript=window.oldScript}")
+    inspect.click()
     payload=render()
     assert payload["title"]=="Custom icon" and "0 orders in queue" in payload["lines"]
     assert "100 favorites" not in payload["lines"] and "Listing rating: 4.8" in payload["lines"]

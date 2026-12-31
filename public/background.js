@@ -54,13 +54,18 @@ chrome.runtime.onMessage.addListener((message, sender, reply) => {
     const latest = new Map();
     for (const session of workspace?.sessions ?? []) {
       if (session.market.trim().toLowerCase() !== "fiverr") continue;
-      for (const { gig, source, provider } of session.observations) {
-        if (!gig.url || !["observed", "imported"].includes(source.kind))
+      for (const {
+        gig,
+        source: original,
+        provider: origin,
+        inherited,
+      } of session.observations) {
+        if (!gig.url || !["observed", "imported"].includes(original.kind))
           continue;
         const url = new URL(gig.url);
         if (!/^https:\/\/(www\.)?fiverr\.com$/.test(url.origin)) continue;
         const path = url.pathname.replace(/\/$/, "");
-        const time = Date.parse(source.observedAt ?? source.recordedAt);
+
         const fields = latest.get(path) ?? {};
         for (const [key, value] of Object.entries({
           tags: gig.tags,
@@ -68,7 +73,16 @@ chrome.runtime.onMessage.addListener((message, sender, reply) => {
           queue: gig.queue,
           sellerQueue: gig.seller.queue,
           favorites: gig.favorites,
+          sellerReviews:
+            gig.seller.reviews ??
+            (gig.reviewScope === "seller" ? gig.reviews : null),
+          listingReviews: gig.reviewScope === "listing" ? gig.reviews : null,
         })) {
+          const { source, provider } = inherited?.[key] ?? {
+            source: original,
+            provider: origin,
+          };
+          const time = Date.parse(source.observedAt ?? source.recordedAt);
           if (value == null || (fields[key]?.time ?? -Infinity) >= time)
             continue;
           fields[key] = {

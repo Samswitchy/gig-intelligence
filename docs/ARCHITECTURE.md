@@ -34,3 +34,7 @@ reader.ts contains the self-contained inspectVisible DOM reader and the pure nor
 Only badge formatting differs. Automatic chips use displayed field labels and dated saved fallback. Reviewed badges use snapshot source and observation time. The dashboard and competitor panels consume saved latest records. The engine takes an optional clock value for repeatable freshness tests.
 
 metrics.ts validates local CSV batches before session creation. The background worker projects the newest known value independently for each allowed saved field per Fiverr gig path. auto.js groups these by evidence label and prefers visible values. Historical presence never populates a live status badge.
+
+## Search research in 0.4.6
+
+SearchBatch.tsx runs inspectVisible in batch mode only on a user action. search.ts validates the search URL and snapshots through the same page provider as single reviews. It combines successive viewports by listing identity and joins optional local evidence before filtering and sorting. The market engine computes preview statistics before persistence. Confirmation uses the existing workspace update and selection path. The automatic script separately counts distinct normalized tags per visible listing in memory. No credentials, navigation automation, remote provider or new permissions.
