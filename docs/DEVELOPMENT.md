@@ -25,3 +25,12 @@ Open http://localhost:5173 for React Fast Refresh and CSS updates. If file notif
 After building, install Python Playwright in an isolated environment and run `python -m playwright install chromium` then `python tests/browser.py`. Set CHROMIUM to an existing executable to use a system browser. The test serves dist on an ephemeral loopback port and uses a temporary context. It tests the standalone storage path. Native toolbar and Chrome storage checks require the steps above.
 
 Run `npm.cmd run package` to test, rebuild and verify the ZIP. GitHub Actions runs clean installation, tests, type checks, build and packaging on Ubuntu and Windows. Browser checks are separate.
+
+## Windows Chrome 0.4 verification
+
+1. Use a test profile and export a synthetic 0.3 backup. Close older panels, build 0.4 at the same path and reload the extension card. Verify saved work, optimizer buffer, performance records and the new empty Research Workspace. Check the toolbar and side panel console for errors.
+2. Open the workspace in two windows. Create a session in one and watch it appear in the other. Record one listing twice with different dates and positions. Confirm two historical observations but only one current listing. Add a second listing with the same seller. Check the seller count stays one.
+3. Try the two synthetic HTML files under tests/fixtures using Review a copied listing. Check the supported text fields, zero queue, omitted hidden favorites and the unsupported-layout warning. Inspect Network for unexpected requests. Verify nothing is saved until you click Save observation.
+4. Add same-tier USD prices of 10 and 30 for the session scope. Check median 20 and quartiles 15 and 25. Change tier to verify missing prices remain unknown. Confirm seller review totals do not affect listing review concentration.
+5. Create a second session with the same keyword, marketplace, scope and method. Check historical changes and coverage. Change scope in a new session to confirm incompatible comparisons disappear.
+6. Export session JSON and a Settings backup. Test a canceled import, malformed file, duplicate session, confirmed removal and reimport. Restore the backup, reopen Chrome and verify source, date, confidence, tags, package terms and draft data. Confirm only sidePanel and storage permissions remain.

@@ -1,3 +1,4 @@
+import { normalize, percentile } from "../market/engine";
 import { useState } from "react";
 import type { Controls } from "../../lib/storage";
 import {
@@ -32,6 +33,13 @@ function parse(form: FormData) {
     name: text("name"),
     service: text("service"),
     level: text("level"),
+    sellerId: text("sellerId"),
+    listingId: text("listingId"),
+    country: text("country"),
+    tags: text("tags")?.split(",").map(normalize).filter(Boolean) ?? null,
+    favorites: number("favorites"),
+    ratingScope: text("ratingScope"),
+    reviewScope: text("reviewScope"),
     reviews: number("reviews"),
     rating: number("rating"),
     url: text("url"),
@@ -62,14 +70,40 @@ export function Compare({ data: { rivals }, update }: Controls) {
   const [service, choose] = useState("");
   const [price, setPrice] = useState("");
   const [error, report] = useState("");
+  const [comparison, setComparison] = useState("");
   const source = mock ? samples : rivals;
   const rows = source
     .filter((r) => !service || r.service === service)
     .sort(
       (a, b) => (startingPrice(a) ?? Infinity) - (startingPrice(b) ?? Infinity),
     );
+  const groupKey = (r: Competitor, p: Competitor["packages"][number]) =>
+    JSON.stringify([
+      normalize(r.service),
+      normalize(p.tier),
+      normalize(p.scope ?? ""),
+    ]);
+  const groups = new Map(
+    rows.flatMap((r) =>
+      r.packages.flatMap((p) =>
+        p.scope?.trim()
+          ? [
+              [
+                groupKey(r, p),
+                [r.service, p.tier, p.scope].join(" · "),
+              ] as const,
+            ]
+          : [],
+      ),
+    ),
+  );
+  const active = groups.has(comparison) ? comparison : "";
+  const comparedPrice = (r: Competitor) =>
+    active
+      ? (r.packages.find((p) => groupKey(r, p) === active)?.price ?? null)
+      : startingPrice(r);
   const prices = rows.flatMap((r) => {
-    const p = startingPrice(r);
+    const p = comparedPrice(r);
     return p === null ? [] : [p];
   });
   const avg = prices.length
@@ -115,6 +149,31 @@ export function Compare({ data: { rivals }, update }: Controls) {
               Service
               <input required name="service" type="text" maxLength={80} />
             </label>
+            {Object.entries({
+              sellerId: "Seller ID",
+              listingId: "Listing ID",
+              country: "Country",
+              tags: "Tags, comma separated",
+            }).map(([name, label]) => (
+              <label key={name}>
+                {label}
+                <input name={name} type="text" />
+              </label>
+            ))}
+            <label>
+              Favorites
+              <input type="number" min="0" name="favorites" />
+            </label>
+            {["rating", "review"].map((k) => (
+              <label key={k}>
+                {k === "rating" ? "Rating" : "Review count"} scope
+                <select name={k + "Scope"}>
+                  <option value="unknown">Unknown</option>
+                  <option value="seller">Seller</option>
+                  <option value="listing">Listing</option>
+                </select>
+              </label>
+            ))}
             <label>
               Public gig URL
               <input name="url" type="url" />
@@ -180,6 +239,25 @@ export function Compare({ data: { rivals }, update }: Controls) {
             <option key={s}>{s}</option>
           ))}
         </select>
+        <select
+          aria-label="Comparable package"
+          className="w-full"
+          value={active}
+          onChange={(e) => setComparison(e.target.value)}
+        >
+          <option value="">Overview · choose matching terms</option>
+          {Array.from(groups, ([key, label]) => (
+            <option key={key} value={key}>
+              {label}
+            </option>
+          ))}
+        </select>
+        {!active && (
+          <p>
+            Overview includes different scopes. Add package scope and select
+            matching terms to compare your price.
+          </p>
+        )}
         <label>
           Your price (USD)
           <input
@@ -197,12 +275,18 @@ export function Compare({ data: { rivals }, update }: Controls) {
         <>
           <section className="chart">
             <b>
-              Average lowest known price · {prices.length} of {rows.length}
+              {active ? "Comparable mean" : "Overview · average starting price"}{" "}
+              · {prices.length} of {rows.length}
             </b>
             <div className="text-3xl">
               {avg === null ? "Unknown" : "$" + avg.toFixed(2)}
             </div>
-            {avg !== null && avg > 0 && +price > 0 && (
+            {active && prices.length > 0 && (
+              <p className="text-white">
+                Median USD {percentile(prices, 0.5)?.toFixed(2)}
+              </p>
+            )}
+            {active && avg !== null && avg > 0 && +price > 0 && (
               <div>
                 Your price is {((+price / avg - 1) * 100).toFixed(1)}% relative
                 to average.
@@ -216,16 +300,24 @@ export function Compare({ data: { rivals }, update }: Controls) {
                 {r.service} · {r.source.kind} ·{" "}
                 {r.source.observedAt ?? "Unknown observation date"}
               </p>
-              {startingPrice(r) !== null && (
+              <p>
+                Seller {r.sellerId ?? "unknown"} · Listing{" "}
+                {r.listingId ?? "unknown"} · {r.country ?? "Unknown country"} ·
+                Favorites {r.favorites ?? "unknown"}
+              </p>
+              <p>Tags · {r.tags?.join(", ") ?? "unknown"}</p>
+              {active && comparedPrice(r) !== null && (
                 <progress
                   className="w-full accent-emerald-600"
                   max={Math.max(...prices, 1)}
-                  value={startingPrice(r)!}
+                  value={comparedPrice(r)!}
                 />
               )}
               <p>
-                Level {r.level ?? "unknown"} · Rating {r.rating ?? "unknown"} ·
-                Reviews {r.reviews ?? "unknown"} · Queue {r.queue ?? "unknown"}
+                Level {r.level ?? "unknown"} · Rating (
+                {r.ratingScope ?? "unknown"}) {r.rating ?? "unknown"} · Reviews
+                ({r.reviewScope ?? "unknown"}) {r.reviews ?? "unknown"} · Queue{" "}
+                {r.queue ?? "unknown"}
               </p>
               {r.url && <p>{r.url}</p>}
               {r.packages.map((p, i) => (

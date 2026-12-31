@@ -1,0 +1,65 @@
+import { z } from "zod";
+import { source, offer, profile } from "../../lib/evidence.ts";
+const label = z.string().trim().min(1).max(200);
+const count = z.number().int().nonnegative().max(1e9).nullable();
+const scope = z.enum(["listing", "seller", "unknown"]);
+export const seller = z.strictObject({
+  id: label.nullable(),
+  country: label.nullable(),
+  level: label.nullable(),
+});
+export const listing = z.strictObject({
+  id: label,
+  title: label.nullable(),
+  url: profile.shape.url,
+  seller,
+  tags: z.array(label).max(50).nullable(),
+  favorites: count,
+  rating: profile.shape.rating,
+  ratingScope: scope,
+  reviews: count,
+  reviewScope: scope,
+  queue: count,
+  position: z.number().int().positive().nullable(),
+  packages: z
+    .array(offer.extend({ tier: label, scope: label.nullable() }))
+    .max(10)
+    .nullable(),
+});
+export const snapshot = z.strictObject({
+  id: label,
+  gig: listing,
+  source: source.extend({
+    kind: z.enum(["observed", "imported"]),
+    recordedAt: z.iso.datetime(),
+  }),
+  provider: z.enum(["manual", "selection", "import"]),
+});
+export const session = z
+  .strictObject({
+    version: z.literal(1),
+    id: label,
+    keyword: label,
+    market: label,
+    scope: label,
+    method: label,
+    createdAt: z.iso.datetime(),
+    importedAt: z.iso.datetime().nullable(),
+    observations: z.array(snapshot).max(1000),
+  })
+  .refine(
+    (s) =>
+      new Set(s.observations.map((o) => o.id)).size === s.observations.length,
+  );
+export type Session = z.infer<typeof session>;
+export type Snapshot = z.infer<typeof snapshot>;
+export type Gig = z.infer<typeof listing>;
+export const sessionFile = z.strictObject({
+  format: z.literal("gig-research-v1"),
+  session,
+});
+export function serialize(s: Session) {
+  return JSON.stringify(
+    sessionFile.parse({ format: "gig-research-v1", session: s }),
+  );
+}

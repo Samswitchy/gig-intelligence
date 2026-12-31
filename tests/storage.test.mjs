@@ -108,14 +108,14 @@ test("corruption and future versions remain available for raw rescue", async () 
   for (const bad of [
     "{",
     null,
-    { ...legacy, version: 4 },
+    { ...legacy, version: 5 },
     { ...legacy, gigs: [{}] },
   ]) {
     const { store } = fixture(bad);
     await assert.rejects(store.load());
     assert.deepEqual(await store.raw(), bad);
     await store.replace(bad, migrate(undefined));
-    assert.equal((await store.load()).version, 3);
+    assert.equal((await store.load()).version, 4);
   }
 });
 test("restore validates before replacement and fences pending writers", async () => {
@@ -127,7 +127,7 @@ test("restore validates before replacement and fences pending writers", async ()
   for (const bad of [
     "null",
     "{",
-    text.replace('"version":3', '"version":9'),
+    text.replace('"version":4', '"version":9'),
     text.replace('"saved"', '"missing"'),
   ])
     assert.throws(() => restore(bad));

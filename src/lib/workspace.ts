@@ -1,3 +1,4 @@
+import { session } from "../features/market/model.ts";
 import { z } from "zod";
 import { draft, origin, profile } from "./evidence.ts";
 import { keyword, metric, rival, partialKeyword } from "./research.ts";
@@ -32,10 +33,10 @@ const legacy = z.strictObject({
     z.union([z.string(), gig.extend({ history: z.array(metric).default([]) })]),
   ),
 });
-export const schema = z
+const fields = z
   .strictObject({
     ...common,
-    version: z.literal(3),
+
     epoch: z.string().min(1),
     gigs: z.array(gig),
     rivals: z.array(profile),
@@ -56,12 +57,21 @@ export const schema = z
       (w.buffer.editing === null ||
         w.gigs.some((g) => g.id === w.buffer.editing)),
   );
+const v3 = fields.safeExtend({ version: z.literal(3) });
+export const schema = fields
+  .safeExtend({
+    version: z.literal(4),
+    sessions: z.array(session),
+  })
+  .refine((w) => unique(w.sessions.map((s) => s.id)));
 export type Workspace = z.infer<typeof schema>;
 export type Patch = Partial<Omit<Workspace, "version" | "epoch">>;
 export const emptyBuffer = { draft: blank, editing: null };
 export function migrate(raw: unknown): Workspace {
   if (raw && typeof raw === "object" && "version" in raw)
-    return schema.parse(raw);
+    return raw.version === 3
+      ? schema.parse({ ...v3.parse(raw), version: 4, sessions: [] })
+      : schema.parse(raw);
   const old = legacy.parse(
     raw === undefined
       ? { saved: [], compact: false, month: false, gigs: [] }
@@ -69,7 +79,8 @@ export function migrate(raw: unknown): Workspace {
   );
   return schema.parse({
     ...old,
-    version: 3,
+    version: 4,
+    sessions: [],
     epoch: crypto.randomUUID(),
     buffer: emptyBuffer,
     imports: old.imports.map((k) => ({
@@ -117,9 +128,12 @@ export function backup(data: Workspace) {
 }
 export function restore(text: string) {
   const file = z
-    .strictObject({ format: z.literal("gig-intelligence"), workspace: schema })
+    .strictObject({
+      format: z.literal("gig-intelligence"),
+      workspace: z.union([schema, v3]),
+    })
     .parse(JSON.parse(text));
-  return { ...file.workspace, epoch: crypto.randomUUID() };
+  return { ...migrate(file.workspace), epoch: crypto.randomUUID() };
 }
 const equal = (a: unknown, b: unknown) =>
   JSON.stringify(a) === JSON.stringify(b);
@@ -154,7 +168,14 @@ export function merge(base: Workspace, patch: Patch, current: Workspace) {
       equal(patch[field], current[field])
     ) {
       Object.assign(result, { [field]: patch[field] });
-    } else if (field === "gigs")
+    } else if (field === "sessions")
+      result.sessions = reconcile(
+        base.sessions,
+        patch.sessions!,
+        current.sessions,
+        (s) => s.id,
+      );
+    else if (field === "gigs")
       result.gigs = reconcile(
         base.gigs,
         patch.gigs!,

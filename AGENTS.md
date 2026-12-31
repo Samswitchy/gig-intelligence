@@ -29,3 +29,7 @@ Keep engines React-independent. Preserve nulls, provenance, migrations and the
 locked read-merge-write boundary. Require confirmation for destructive actions.
 Use only synthetic fixtures. Never commit backups, credentials or personal data.
 Run tests/browser.py against a fresh build where Chromium is available.
+
+Keep marketplace snapshots distinct from keyword volume estimates. Preserve
+metric scope, source, unknowns and stable listing identities. Use only
+synthetic test selections. Run the browser regression after rebuilding.

@@ -6,3 +6,22 @@
 - Daily impressions count displays, clicks count visits, orders count purchases and revenue is the entered USD total. CTR is clicks / impressions and conversion is orders / clicks as percentages. Unknown inputs or zero denominators show a dash. Attributed purchases may follow earlier visits. Same-day ratios can exceed 100% and cannot establish causation. Charts skip missing observations.
 
 These formulas do not measure platform rank, traffic guarantees or probability of winning an order.
+
+## Research sample calculations
+
+Identifiers and terms use Unicode NFKC normalization, lowercase and collapsed whitespace. Use consistent IDs within a marketplace. Each session counts the latest snapshot per listing by observed time, falling back to recorded time, with later input winning ties. No missing fields are filled from earlier entries. History keeps all snapshots. Unidentified sellers stay outside both sides of the listings-per-seller calculation.
+
+| Indicator | Calculation |
+|---|---|
+| Listing frequency | One occurrence per normalized tag per unique listing |
+| Keyword saturation | Listings containing the exact normalized keyword tag divided by listings with known tags |
+| Seller count | Distinct known seller IDs. Unknown if none are known |
+| Listings per seller | Listings with known IDs divided by distinct known sellers |
+| Positive queue ratio | Listings with a positive queue divided by listings with visible queue counts |
+| Review concentration | Largest listing-level review count divided by total known listing-level reviews |
+| Prices | Match normalized tier and deliverable scope exactly, omit ambiguous or missing prices. Sort ascending and interpolate at (n − 1) × p for p of 0.25, 0.5 and 0.75 |
+| Coverage | Known eligible values divided by unique sampled listings, displayed as counts |
+
+Empty denominators yield unknown. When all review counts are zero, concentration is undefined. Seller and unknown-scope reviews never enter listing metrics. Related tags co-occur with the exact query tag. Lexical clusters share a word of at least two characters and may overlap. Gaps are observed terms missing from a user or competitor baseline. They are leads for investigation only.
+
+Compare sessions in creation order only for an exact normalized marketplace, keyword, scope and sampling method match. Changes subtract prior values, using percentage points for proportions. Different positions, sample composition, missing dates, sparse coverage, unverified confidence and subjective scope descriptions limit comparisons. Delivery time and revisions are displayed for manual verification. These descriptive statistics never enter the legacy volume-based score.

@@ -6,3 +6,4 @@ gig-workspace*.json
 gig-raw-recovery*.json
 imported-keywords*.csv
 .env*
+gig-session*.json

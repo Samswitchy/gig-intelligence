@@ -7,6 +7,14 @@ App owns navigation, optimistic updates and a FIFO promise queue. Form changes s
 - lib/evidence.ts defines observational records. lib/research.ts owns CSV validation, rates and keyword calculations. features/seo-analyzer/checks.ts scores drafts. These modules run without React or Chrome.
 - lib/workspace.ts validates snapshots, migrates earlier formats and performs three-way merges. lib/storage.ts provides the locked browser adapter. chrome.storage.local and preview localStorage have distinct origins and stores.
 - Each writer acquires the same origin Web Lock before reading, validating, merging and replacing one key. Unrelated fields keep their latest values. Gigs and observations merge by ID, collections by name and bookmarks by keyword. A competing edit to the same record, optimizer buffer or dataset fails explicitly. A restored workspace gets a fresh epoch so existing tabs cannot overwrite it.
-- Readers refresh at load and after their own committed writes. No live subscription exists. Keep one active editor. A conflict or quota error pauses writes. Export the in-memory copy before reloading. Compare it with a fresh backup manually.
+- Readers also refresh after storage notifications, waiting for queued writes and ignoring stale responses. Keep one active editor. A conflict or quota error pauses writes. Export the in-memory copy before reloading. Compare it with a fresh backup manually.
 
 Whole snapshots keep migration atomic at one key but make every edit proportional to workspace size. Web Locks coordinate participating same-origin contexts only. Close older extension versions first.
+
+## Marketplace research
+
+The market feature is isolated in src/features/market. model.ts defines records and the interchange envelope. provider.ts exposes typed read operations. The manual adapter constructs a snapshot from a reviewed form. The selection adapter pre-fills that form using labelled text or inert template text. The authorized adapter validates an entire session before it can be added. Only the form or explicit import writes records. No provider fetches remote content.
+
+engine.ts implements normalized identity, latest listing selection, coverage, quantiles, term analysis and matched session deltas without React, browser APIs or storage. Workspace.tsx controls session selection and sorting. Capture.tsx handles review and entry. Indicators.tsx presents denominators, uncertainty and historical changes. The existing Competitors view retains its overview and feeds optional manual observations into Capture.
+
+Schema 4 adds sessions as a mergeable collection keyed by session ID. Two concurrent edits to one session trigger conflict handling. Chrome local-area notifications and web storage events cause locked refreshes. A sequence check prevents stale loads overwriting later local actions. Invalid shared storage pauses affected writers until explicitly reloaded.

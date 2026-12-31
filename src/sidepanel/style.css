@@ -205,3 +205,30 @@ input[type="date"] {
 button:disabled {
   opacity: 0.55;
 }
+.market select,
+.market textarea,
+.market input:not([type="checkbox"]) {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  margin-top: 5px;
+}
+.market textarea {
+  background: white;
+  border: 1px solid #cadbd7;
+  border-radius: 10px;
+  padding: 10px;
+}
+.market details > summary {
+  padding-block: 4px;
+}
+.market details[open] > summary {
+  margin-bottom: 8px;
+}
+.market .chart {
+  color: #fff;
+}
+.market .card {
+  min-width: 0;
+}

@@ -1,6 +1,6 @@
-# Workspace schema 3
+# Workspace schema 4
 
-The original gigWorkspaceV1 key is retained. The version field inside it controls migration. JSON backups contain format gig-intelligence and a workspace. Restore accepts schema 3 and generates a new epoch. A raw recovery dump is for diagnosis, not a validated backup.
+The original gigWorkspaceV1 key is retained. The version field inside it controls migration. JSON backups contain format gig-intelligence and a workspace. Restore accepts schemas 3 and 4 and generates a new epoch. A raw recovery dump is for diagnosis, not a validated backup.
 
 | Record | Meaning |
 |---|---|
@@ -17,3 +17,20 @@ The original gigWorkspaceV1 key is retained. The version field inside it control
 Timestamps are ISO UTC. Manual observation time is optional. Import time records ingestion only. Unknown is null, never an inferred zero. Blank required labels are invalid.
 
 Valid unversioned snapshots migrate on first load. Earlier string gigs become drafts with generated IDs. Legacy manual prices become a single package. Missing package details, timestamps and queue remain null. Prior CSV provenance can only establish import. Mock rows in old files cannot be recognized reliably. The migrator validates the replacement before one write. It leaves unsupported, invalid and failed writes intact. Never downgrade a live profile in place.
+
+## Session format
+
+Opening schema 3 validates the old shape and appends an empty sessions array. The existing key, epoch, buffer, observations, preferences, drafts, collections, imports and histories remain. Legacy unversioned data follows the original conversion directly to 4. New optional profile fields may be absent on legacy records. This means unknown. Unsupported versions and invalid records are never replaced by defaults.
+
+Session JSON wraps a session in an object with format gig-research-v1 and property session. The strict schemas in src/features/market/model.ts define the interchange contract. Use a session export as a template.
+
+| Entity | Fields and semantics |
+|---|---|
+| Session | Version 1, unique ID, keyword, market, scope, method, UTC createdAt, nullable importedAt and up to 1,000 observations |
+| Observation | Unique snapshot ID, gig, provider (manual, selection or import), original source (observed or imported), reference, confidence, nullable observation time and required recording time |
+| Gig | Stable listing ID, title, HTTPS URL, seller, tags, favorites, visible queue, one-based search position, packages, rating and review count |
+| Seller | Nullable ID, country and level. A display label alone does not establish identity |
+| Metric scope | Independent ratingScope and reviewScope values of listing, seller or unknown |
+| Package | Tier, price in USD, scope, delivery days and revision count. The UI uses Basic, Standard and Premium |
+
+Null means unobserved. An empty tag list means explicitly no tags. Zero means observed zero. Import retains the snapshot source and records local ingestion time separately. Source declarations are user assertions. Full backup includes all session data. Storage quota may prevent saving large imports.

@@ -1,0 +1,231 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {
+  manual,
+  selection,
+  authorized,
+} from "../src/features/market/provider.ts";
+import { session, serialize } from "../src/features/market/model.ts";
+import {
+  latest,
+  percentile,
+  analyzeMarket,
+  changes,
+  comparable,
+  normalize,
+  gaps,
+} from "../src/features/market/engine.ts";
+import { migrate, restore, backup } from "../src/lib/workspace.ts";
+import { repository } from "../src/lib/storage.ts";
+
+function record(listing, extra = {}) {
+  const form = new FormData();
+  for (const [key, v] of Object.entries({
+    listing,
+    confidence: "medium",
+    reviewScope: "unknown",
+    ratingScope: "unknown",
+    ...extra,
+  }))
+    form.set(key, String(v));
+  return manual.read(form);
+}
+const first = record("a", {
+  seller: "One",
+  tags: "Art, ART, Digital Art",
+  queue: 0,
+  reviews: 6,
+  reviewScope: "listing",
+  BasicScope: "portrait",
+  BasicPrice: 10,
+});
+const second = record("B", {
+  seller: "one",
+  tags: "art, Vector Art",
+  queue: 2,
+  reviews: 2,
+  reviewScope: "listing",
+  BasicPrice: 30,
+  BasicScope: "Portrait",
+});
+const third = record("C", {
+  seller: "two",
+  reviews: 900,
+  reviewScope: "seller",
+  BasicScope: "video",
+  BasicPrice: 400,
+});
+const sample = session.parse({
+  id: "s1",
+  version: 1,
+  keyword: "Art",
+  market: "Demo",
+  scope: "Portrait",
+  method: "First page",
+  createdAt: "2026-01-02T00:00:00Z",
+  importedAt: null,
+  observations: [first, second, third],
+});
+test("normalized tags count a listing once and cluster shared tokens", () => {
+  const a = analyzeMarket(sample, "Basic");
+  assert.equal(normalize("  ＡRT  Studio "), "art studio");
+  assert.deepEqual(a.tags[0], ["art", 2]);
+  assert.equal(a.saturation, 1);
+  assert.equal(a.coverage.Tags, 2);
+  assert.deepEqual(a.related, [
+    ["digital art", 1],
+    ["vector art", 1],
+  ]);
+  assert.deepEqual(a.clusters[0], [
+    "art",
+    ["art", "digital art", "vector art"],
+  ]);
+  assert.deepEqual(gaps([" Art "], first.gig.tags), {
+    overlap: ["art"],
+    missing: ["digital art"],
+  });
+  assert.equal(gaps(["art"], null), null);
+});
+test("distinct sellers, scoped pricing, queue coverage and listing-only review concentration", () => {
+  const a = analyzeMarket(sample, "Basic");
+  assert.equal(a.sellerCount, 2);
+  assert.equal(a.perSeller, 1.5);
+  assert.equal(a.positiveQueue, 0.5);
+  assert.equal(a.coverage["Visible queue"], 2);
+  assert.equal(a.concentration, 0.75);
+  assert.deepEqual([a.p25, a.median, a.p75], [15, 20, 25]);
+  assert.equal(analyzeMarket(sample, "Premium").median, null);
+  assert.equal(percentile([], 0.5), null);
+});
+test("old observations stay in history but never inflate the current sample", () => {
+  const old = record("A", { when: "2020-01-01T00:00", queue: 99 });
+  const newer = record("a", { when: "2021-01-01T00:00", queue: 0 });
+  assert.deepEqual(latest([newer, old]), [newer]);
+  assert.equal(
+    analyzeMarket({ ...sample, observations: [newer, old] }, "Basic")
+      .positiveQueue,
+    0,
+  );
+});
+test("partial metrics, no known seller, zero and empty tag list stay distinct", () => {
+  const r = record("id", { favorites: 0, emptyTags: true });
+  assert.equal(r.gig.favorites, 0);
+  assert.equal(r.gig.tags.length, 0);
+  const a = analyzeMarket({ ...sample, observations: [r] }, "Basic");
+  assert.equal(a.saturation, 0);
+  for (const k of [
+    "sellerCount",
+    "perSeller",
+    "concentration",
+    "positiveQueue",
+    "median",
+  ])
+    assert.equal(a[k], null);
+  assert.equal(
+    analyzeMarket({ ...sample, observations: [] }, "Basic").saturation,
+    null,
+  );
+});
+test("historical comparison requires matching research dimensions", () => {
+  const previous = {
+    ...sample,
+    id: "s0",
+    createdAt: "2026-01-01T00:00:00Z",
+    observations: [first],
+  };
+  assert.equal(changes(sample, previous, "Basic").median, 10);
+  for (const k of ["scope", "market", "keyword", "method"])
+    assert.equal(comparable(sample, { ...previous, [k]: "other" }), false);
+});
+test("parser rejects unsupported or multiple cards and leaves abbreviated counts unknown", () => {
+  assert.throws(() => selection.read("new design: 5"));
+  assert.throws(() => selection.read("Listing ID: A\nListing ID: B"));
+  assert.deepEqual(
+    selection.read("Seller: A\nFavorites: 1k\nVisible queue: 0"),
+    { seller: "A", queue: "0" },
+  );
+});
+test("authorized imports preserve references and reject mock, duplicates and invalid metrics", () => {
+  const text = serialize(sample);
+  const imported = authorized.read(text);
+  assert.deepEqual(imported.observations, sample.observations);
+  assert.ok(imported.importedAt);
+  for (const bad of [
+    text.replace('"observed"', '"mock"'),
+    text.replace('"queue":0', '"queue":-1'),
+    "{",
+  ])
+    assert.throws(() => authorized.read(bad));
+  assert.throws(() => serialize({ ...sample, observations: [first, first] }));
+});
+test("v3 loads and rewrites once, restores old backups, and round-trips session provenance", async () => {
+  const { sessions, ...prior } = migrate({
+    saved: ["art"],
+    gigs: ["Legacy title"],
+    compact: true,
+    month: true,
+  });
+  const v3 = { ...prior, version: 3 };
+  let raw = v3,
+    writes = 0;
+  const store = repository({
+    read: async () => raw,
+    write: async (v) => {
+      writes++;
+      raw = v;
+    },
+    lock: (fn) => fn(),
+  });
+  const next = await store.load();
+  assert.deepEqual(next, { ...prior, sessions: [] });
+  await store.load();
+  assert.equal(writes, 1);
+  assert.deepEqual(
+    restore(JSON.stringify({ format: "gig-intelligence", workspace: v3 })).gigs,
+    next.gigs,
+  );
+  const saved = await store.commit(next, { sessions: [sample] });
+  assert.deepEqual(restore(backup(saved)).sessions, [sample]);
+  await assert.rejects(store.commit(saved, { sessions: [sample, sample] }));
+  assert.deepEqual(raw, saved);
+});
+test("two session edits merge independently but conflicting writes preserve the stored history", async () => {
+  let state = migrate(undefined);
+  const base = { ...state, sessions: [sample, { ...sample, id: "second" }] };
+  state = base;
+  const store = repository({
+    read: async () => state,
+    write: async (w) => {
+      state = w;
+    },
+    lock: (fn) => fn(),
+  });
+  function add(index, listing) {
+    return store.commit(base, {
+      sessions: base.sessions.map((s, i) =>
+        i === index
+          ? { ...s, observations: [...s.observations, record(listing)] }
+          : s,
+      ),
+    });
+  }
+  await add(0, "new");
+  await add(1, "other");
+  await assert.rejects(add(0, "conflicting"));
+  assert.deepEqual(
+    state.sessions.map((s) => s.observations.at(-1).gig.id),
+    ["new", "other"],
+  );
+});
+test("ambiguous price tiers, unknown scope and aggregate seller ratings stay outside the comparison", () => {
+  const row = structuredClone(first);
+  row.gig.packages.push(row.gig.packages[0]);
+  row.gig.rating = 5;
+  row.gig.ratingScope = "seller";
+  const a = analyzeMarket(
+    { ...sample, observations: [row, record("b", { BasicPrice: 80 })] },
+    "Basic",
+  );
+  assert.equal(a.median, null);
+  assert.equal(a.coverage["Listing rating"], 0);
+});

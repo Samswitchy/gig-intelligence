@@ -37,7 +37,12 @@ export function repository(io: Backend) {
       io.lock(async () => {
         const raw = decode(await io.read());
         const data = migrate(raw);
-        if (!(raw && typeof raw === "object" && "version" in raw))
+        if (!(
+          raw &&
+          typeof raw === "object" &&
+          "version" in raw &&
+          raw.version === 4
+        ))
           await io.write(data);
         return data;
       }),
@@ -57,3 +62,19 @@ export function repository(io: Backend) {
   };
 }
 export const store = repository(browser);
+
+// Subscribe to the same origin only. The UI refreshes under the read lock.
+export function subscribe(notify: () => void) {
+  if (local) {
+    const onChange = (changes: Record<string, unknown>) => {
+      if (key in changes) notify();
+    };
+    local.onChanged.addListener(onChange);
+    return () => local.onChanged.removeListener(onChange);
+  }
+  const onChange = (event: StorageEvent) => {
+    if (event.key === key || event.key === null) notify();
+  };
+  window.addEventListener("storage", onChange);
+  return () => window.removeEventListener("storage", onChange);
+}

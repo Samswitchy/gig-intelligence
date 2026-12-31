@@ -1,6 +1,7 @@
 import { useEffect, useState, useRef } from "react";
 import {
   Menu,
+  NotebookTabs,
   Settings,
   LayoutDashboard,
   Search,
@@ -14,7 +15,8 @@ import {
 } from "lucide-react";
 import { Backup } from "../components/Backup";
 import { emptyBuffer, Conflict } from "../lib/workspace";
-import { store, type Patch, type Workspace } from "../lib/storage";
+import { MarketWorkspace } from "../features/market/Workspace";
+import { subscribe, store, type Patch, type Workspace } from "../lib/storage";
 import { Dashboard, KeywordRows } from "../components/Dashboard";
 import { keywords } from "../features/keywords/mock";
 import { Compare } from "../features/competitors/Compare";
@@ -26,6 +28,7 @@ import { type Draft, analyze } from "../features/seo-analyzer/checks";
 
 const pages = {
   Dashboard: LayoutDashboard,
+  "Research Workspace": NotebookTabs,
   Keywords: Search,
   Opportunities: Lightbulb,
   Competitors: Users,
@@ -46,12 +49,37 @@ export function App() {
   const failed = useRef(false);
   const sequence = useRef(0);
   useEffect(() => {
-    store
-      .load()
-      .then(setData)
-      .catch(() =>
-        setError("Cannot load this workspace. Retry or recover below."),
-      );
+    let alive = true,
+      refresh = 0;
+    async function read() {
+      const ticket = ++refresh;
+      await pending.current;
+      if (!alive || failed.current || ticket !== refresh) return;
+      const start = sequence.current;
+      try {
+        const fresh = await store.load();
+        if (
+          alive &&
+          !failed.current &&
+          start === sequence.current &&
+          ticket === refresh
+        )
+          setData(fresh);
+      } catch {
+        if (alive && ticket === refresh) {
+          failed.current = true;
+          setError(
+            "Cannot read workspace. Export any pending changes before retrying.",
+          );
+        }
+      }
+    }
+    const stop = subscribe(() => void read());
+    void read();
+    return () => {
+      alive = false;
+      stop();
+    };
   }, []);
   if (!data)
     return (
@@ -190,6 +218,12 @@ export function App() {
         </nav>
         <main className="space-y-4 py-6">
           <h1>{page}</h1>
+
+          {page === "Competitors" && (
+            <button className="link" onClick={() => go("Research Workspace")}>
+              Compare scoped listings and history →
+            </button>
+          )}
           {saving && <p role="status">Saving…</p>}
           {error && (
             <>
@@ -203,6 +237,9 @@ export function App() {
             <p role="alert" className="text-red-700">
               {error}
             </p>
+          )}
+          {page === "Research Workspace" && (
+            <MarketWorkspace data={data} update={update} />
           )}
           {page === "Dashboard" && (
             <Dashboard

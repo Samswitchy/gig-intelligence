@@ -1,31 +1,32 @@
-# Gig Intelligence 0.3.0 implementation report
+# Gig Intelligence 0.4.0 review report
 
-## Audit and plan
+## Baseline and reference
 
-The clean baseline and origin/main both pointed to bd1ed1f (0.2.0). Review covered the side panel entry, all feature modules, styles, fixtures, common components, storage, tests, package and lockfile, TypeScript and Vite configuration, MV3 manifest and worker, release scripts and documentation. The repository used React 19, strict TypeScript 6, Tailwind 4, Vite 8, Zod, Papa Parse and fflate. No runtime packages were added. The original lockfile had 93 package entries and integrity metadata on all resolved entries.
+The clean branch started at d1d216e, matching origin/main and the 0.3 manifest. All 21 existing tests, standalone TypeScript check, production build and nine-file package verification passed on Linux. The [earlier report](REPORT-v0.3.md) records the preceding audit.
 
-On Linux with Node 24, npm ci installed 49 packages. All 11 original tests passed. The standalone type check and production build passed. npm audit reported zero known vulnerabilities at audit time. This cannot rule out vulnerabilities outside the advisory database.
+The 0.3 generic observation type was disconnected from stored sessions. Competitors lacked stable marketplace identity, explicit review scope and tag history. Pricing could compare unlike services, and open panels did not subscribe to changes. Whole-workspace writes, browser quota, asynchronous closure and native MV3 testing remain important constraints.
 
-The primary risks were last-writer-wins snapshots, loss of unfinished edits, no portable full backup, no recovery path, implicit provenance and overstrict attribution rules. The existing pricing view required known prices. CSV exported sample metrics without source labels. The action worker and manifest already limited access to the two required permissions. The packaging script follows HTML asset references and is adequate for the current single bundle. Revisit it before introducing lazy chunks. Native extension installation was blocked by administrator policy in this environment.
+Reference review was limited to archive inventory, manifest description and popup labels for sorting, keyword, seller and engagement functionality. No archive code ran and no reference assets, source, branding, identifiers or integrations were included.
 
-The implementation followed the [phase plan](PRD.md). React remains a presentation layer around independently testable schemas, merge logic and metrics. See [architecture](ARCHITECTURE.md), [model](DATA_MODEL.md) and [security](SECURITY.md) for storage boundaries, migration and recovery.
+## Changes by area
 
-## Change inventory
+- src/features/market/model.ts and provider.ts define session interchange, snapshot validation, manual observations, reviewed fragments and authorized JSON import. engine.ts calculates distinct-listing tags, clusters, overlap, gaps, scoped quantiles, evidence coverage and comparable historical deltas. See [formulas](SCORING.md).
+- src/features/market/Workspace.tsx, Capture.tsx and Indicators.tsx add session management, quick review, sorting, price selection, filtering, sample summaries and observation history. src/features/competitors/Compare.tsx and src/lib/evidence.ts extend local profiles and separate the overview from same-scope price comparisons.
+- src/lib/workspace.ts, src/lib/storage.ts, src/sidepanel/App.tsx and style.css integrate migrations, storage notifications, navigation and small-screen controls. See [architecture](ARCHITECTURE.md).
+- package.json, package-lock.json and public/manifest.json set version 0.4.0. No new runtime dependencies. scripts/package.mjs verifies release version, asset paths and the permission boundary.
+- tests/market.test.mjs, tests/chrome-storage.test.mjs, tests/storage.test.mjs, tests/browser.py and synthetic HTML files in tests/fixtures cover data and browser workflows.
+- README.md, AGENTS.md, PRIVACY.md, .gitignore, store/RELEASE.md and docs cover operations, privacy, product requirements, design, scoring, verification and roadmap.
 
-- Added src/lib/evidence.ts and workspace.ts. Updated storage.ts and research.ts for serialized updates, explicit provenance, nullable metrics, CSV labels and delayed orders.
-- Added src/components/Backup.tsx. Updated App.tsx, Dashboard.tsx, Compare.tsx, History.tsx, Research.tsx and keyword fixtures. Optimizer edits persist automatically. Manual observations include Basic, Standard and Premium terms, ratings, reviews, visible queues, URLs and observation times.
-- Updated tests/research.test.mjs. Added tests/storage.test.mjs and tests/browser.py. Added .github/workflows/ci.yml for Windows and Linux.
-- Updated package.json, package-lock.json, public/manifest.json, tsconfig.json, vite.config.ts and .gitignore. Added public asset watches and optional preview polling. Permissions remain sidePanel and storage.
-- Added docs/PRD.md, ARCHITECTURE.md, DATA_MODEL.md, SCORING.md, SECURITY.md, ROADMAP.md, DEVELOPMENT.md and this report. Updated README.md, AGENTS.md, PRIVACY.md and store/RELEASE.md.
+## Verification
 
-## Verification and review
+- 32 tests passed, zero failures. These include migration, restore, concurrent sessions, nulls and zeros, seller and listing deduplication, ambiguous tiers, review scope, confidence preservation, malformed imports, old scoring and performance. The Chrome adapter test uses an in-memory API double.
+- Strict TypeScript, Vite production build and release/gig-intelligence-0.4.0.zip verification passed. Nine files were checked.
+- The production preview passed tests/browser.py in Linux Chromium. It exercised the legacy flows, narrow layout, live second-tab updates, recovery, synthetic fragments, missing fields, a zero queue, a scoped package, saved sessions, invalid JSON rejection and reimport. No HTTPS request was attempted during the fragment flow. The first expanded run encountered an intentionally paused second tab after the corruption test. The final test checks that warning and reloads before testing synchronization.
 
-The 0.3 suite executed 21 unit tests with 21 passes. Coverage includes all previous scoring paths, delayed attribution, CSV provenance, missing values, migration and failed migration writes, two writers, draft persistence, corruption, restore validation and stale sessions. TypeScript and production builds passed. The watch build rebuilt after an icon change. Packaging verified nine files including the MV3 manifest and service worker.
+## Migration, permissions and limits
 
-The standalone production browser test used headless Linux Chromium at 320 pixels and a desktop tab. It covered legacy migration, autosave and reload, a second writer, daily orders with missing metrics, competitor packages, invalid JSON rejection, raw recovery access and a valid restore. The first test locator required exact title text even though the button includes a score. The corrected locator passed. The browser test uses isolated synthetic data and localStorage.
+Export a private backup before upgrading. Close old panels. Schema 3 validates before a locked write to schema 4 that retains original records and adds empty sessions. Settings accepts both backup versions. Session files transfer one sample and preserve snapshot provenance. Confirmed restore changes the workspace epoch. See [schema](DATA_MODEL.md) and [recovery](SECURITY.md).
 
-## Limitations and next assignment
+Only sidePanel and storage remain. No live page reader, content script, remote feed, private API or automated collection. Use permitted, reviewed input. A selection parser cannot infer arbitrary layouts or independently establish authorization. Stable IDs, comparable scopes, accurate timestamps and honest confidence depend on the user. Tag counts, queues and limited samples cannot establish demand, sales or rank. Clustering is lexical. Session limits and local quota apply. Save observations explicitly before leaving the entry form.
 
-No native Windows or installed extension result is claimed. Run the [native checklist](DEVELOPMENT.md) before distribution. Web Locks cannot control earlier versions or external writers. Draft persistence is asynchronous and the last in-flight edit can be lost on abrupt shutdown. Panels refresh on load or their next successful update. Conflicts require review. Full snapshots remain subject to quota. Backups contain private plaintext. Legacy source labels cannot verify authenticity.
-
-This phase implements only the 0.3 foundation. The next reviewed assignment should define how to capture dated, authorized market observations, compare them over time and cluster keywords without conflating imported, observed and mock data. See the [roadmap](ROADMAP.md).
+Installed Chrome behavior is unverified here because the managed browser blocks unpacked extensions. Follow the [Windows Chrome checklist](DEVELOPMENT.md) for upgrade, restart, toolbar, actual Chrome storage, panel resizing and permissions. Release and merge remain separate review decisions.

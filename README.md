@@ -2,7 +2,7 @@
 
 A React and TypeScript Chrome side panel for researching keywords with mock or authorized CSV data, comparing service prices, drafting gigs and tracking daily performance. No account, network integration, scraping, or private API is involved.
 
-## 0.3.0 data safety
+## 0.4.0 data safety
 
 Close earlier panels before upgrading. The extension migrates valid legacy data on first use. Wait for autosave to complete before closing the optimizer. Use Settings to export a private JSON backup and to restore it after confirmation. A failed load offers raw recovery. Never commit personal exports.
 
@@ -77,8 +77,27 @@ src/lib/research.ts validates files and calculates scores. Difficulty maps Low, 
 
 ## Comparisons and history
 
-In Competitors, add business labels, service names and USD starting prices manually. Filter to comparable services before comparing your own price against the arithmetic mean. Mock listings remain separate. In My Gigs, expand Performance for a saved draft. Enter daily counts and USD revenue. Re-enter a date to replace it after confirmation. CTR divides clicks by impressions and conversion divides orders by clicks. Undefined ratios display a dash. Daily measures are independent and optional. Enter at least one total. Orders can follow prior visits. Chart points skip unrecorded dates. Removing a gig deletes its history.
+In Competitors, add business labels, service names and USD starting prices manually. Select matching service, tier and scope to compare your price with the arithmetic mean and median. Mock listings remain separate. In My Gigs, expand Performance for a saved draft. Enter daily counts and USD revenue. Re-enter a date to replace it after confirmation. CTR divides clicks by impressions and conversion divides orders by clicks. Undefined ratios display a dash. Daily measures are independent and optional. Enter at least one total. Orders can follow prior visits. Chart points skip unrecorded dates. Removing a gig deletes its history.
 
 ## Release
 
 Run `npm.cmd run package` for tests, type checking, production build and ZIP verification. See [store preparation](store/RELEASE.md) and [privacy](PRIVACY.md).
+
+## Research Workspace
+
+1. Choose **Research Workspace** and save a keyword, marketplace label, service scope and sampling method. A useful scope describes a specific deliverable, for example one vector logo. Keep the sampling method consistent across sessions.
+2. Add observations manually or reuse a local competitor. Enter one stable listing ID per gig and the same seller ID for all of that seller’s listings. Keep unknowns blank. Mark rating and review scope independently. Enter package scope exactly as in the session to include a price.
+3. Alternatively choose **Review a copied listing** and paste authorized, labelled text. Review the proposed values and supply missing fields before saving. No tab or clipboard read permission is required. The parser accepts a subset of lines like the synthetic example below.
+
+```text
+Listing ID: example-1
+Seller: studio-a
+Tags: identity, logo design
+Visible queue: 0
+Listing reviews: 12
+```
+
+4. Revisit a listing by saving another observation with the same ID. Check **All observations** for past entries. Change tier, sort listings, select a baseline for tag gaps or enter your own terms. Open earlier session comparisons after recording another comparable sample.
+5. Export session JSON to transfer an individual sample. Import accepts authorized gig-research-v1 files, up to 12 MB, with a new session ID. Duplicate IDs are rejected. A full workspace backup in Settings includes every session. Keep both kinds of JSON private.
+
+See [market calculations](docs/SCORING.md) and [native verification](docs/DEVELOPMENT.md). Seller tags and queue observations do not establish buyer search demand or sales.
