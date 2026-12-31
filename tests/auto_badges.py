@@ -48,6 +48,7 @@ with sync_playwright() as pw:
         page.add_script_tag(path=str(root/"auto.js"))
     page.wait_for_function("chips().length===2")
     first, second = page.evaluate("chips()")
+    assert "logo · 1" in page.locator("details").text_content()
     assert all(t in first for t in ["Online","12 favorites","#logo","#art","★ 4.9","In queue 0","Italy"])
     assert "Spain" not in second and "4.5" in second
     assert all(t in second for t in ["31 reviews","Level 2","Example Studio","From $30"])
@@ -60,7 +61,7 @@ with sync_playwright() as pw:
     page.wait_for_function("chips()[1].includes('In queue 2')&&!chips()[1].includes('In queue 0')")
     page.evaluate("saved=false;listeners.forEach(f=>f({savedOverlay:{newValue:false}}))")
     page.wait_for_function("!chips()[1].includes('Saved')")
-    page.get_by_text("Save").click()
+    page.get_by_text("Save",exact=True).click()
     assert page.evaluate("clicked")
     page.evaluate("document.querySelector('strong').textContent='Rating: 4.8'")
     page.wait_for_function("chips()[0].includes('4.8')")

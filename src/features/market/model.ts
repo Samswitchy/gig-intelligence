@@ -9,6 +9,7 @@ export const seller = z.strictObject({
   name: label.nullable().optional(),
   id: label.nullable(),
   country: label.nullable(),
+  reviews: count.optional(),
   queue: count.optional(),
   status: z.enum(["Online", "Offline"]).nullable().optional(),
   level: label.nullable(),
@@ -51,18 +52,36 @@ export const listing = z
         (parsed.currency === "USD" ? parsed.amount : null)
     );
   });
+const evidenceSource = source.extend({
+  kind: z.enum(["observed", "imported"]),
+  recordedAt: z.iso.datetime(),
+  pageUrl: z
+    .string()
+    .max(1024)
+    .refine((v) => marketplace(v)?.url === v)
+    .optional(),
+});
 export const snapshot = z.strictObject({
   id: label,
   gig: listing,
-  source: source.extend({
-    kind: z.enum(["observed", "imported"]),
-    recordedAt: z.iso.datetime(),
-    pageUrl: z
-      .string()
-      .max(1024)
-      .refine((v) => marketplace(v)?.url === v)
-      .optional(),
-  }),
+  source: evidenceSource,
+  inherited: z
+    .partialRecord(
+      z.enum([
+        "country",
+        "tags",
+        "queue",
+        "favorites",
+        "sellerQueue",
+        "sellerReviews",
+        "listingReviews",
+      ]),
+      z.strictObject({
+        source: evidenceSource,
+        provider: z.enum(["manual", "selection", "import", "page"]),
+      }),
+    )
+    .optional(),
   provider: z.enum(["manual", "selection", "import", "page"]),
 });
 export const session = z

@@ -58,6 +58,15 @@ function Observation({
         Rating ({g.ratingScope}) {g.rating ?? "unknown"} · Reviews (
         {g.reviewScope}) {g.reviews ?? "unknown"}
       </p>
+      {g.reviewScope !== "seller" && g.seller.reviews != null && (
+        <p>Seller reviews {g.seller.reviews}</p>
+      )}
+      {Object.entries(item.inherited ?? {}).map(([k, v]) => (
+        <p key={k}>
+          Saved {k} · {v.provider} · {v.source.observedAt ?? "undated"} ·{" "}
+          {v.source.confidence}
+        </p>
+      ))}
       <p>Tags · {g.tags === null ? "Unknown" : g.tags.join(", ") || "None"}</p>
       {comparison && (
         <p>

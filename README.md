@@ -2,7 +2,7 @@
 
 A React and TypeScript Chrome side panel for researching keywords with reviewed observations or authorized imports, comparing service prices, drafting gigs and tracking daily performance. No account, network integration, scraping, or private API is involved.
 
-## 0.4.5 data safety
+## 0.4.6 data safety
 
 Close earlier panels before upgrading. The extension migrates valid legacy data on first use. Wait for autosave to complete before closing the optimizer. Use Settings to export a private JSON backup and to restore it after confirmation. A failed load offers raw recovery. Never commit personal exports.
 
@@ -135,7 +135,17 @@ For a permitted public gig, use **Review active tab** on the gig page and confir
 To cover multiple listings at once, enable **Automatic search badges** and **Include saved gig details**, expand **Import authorized gig details** and download the CSV header. Use an authorized source with one row per gig and the exact columns below.
 
 ```csv
-url,observedAt,country,queue,favorites,sellerQueue
+url,observedAt,country,queue,favorites,sellerQueue,tags,sellerReviews,listingReviews
 ```
 
 Use public Fiverr gig URLs and UTC timestamps like 2025-01-01T12:00:00Z. Leave unknown metrics blank. Use whole numbers for counts. Only fill sellerQueue for an explicitly reported seller-wide total. Review the preview and confirm to save a separate local research session. Files are limited to 500 rows and 500 KB. Matching uses the exact gig path without query parameters. Visible card values take precedence. Each missing field uses its most recent saved evidence and shows the date, provider and confidence. Saved counts may be stale.
+
+### Research a search page in 0.4.6
+
+1. On a public Fiverr search where you have permission, click the extension icon. Choose **Review visible listings** on Dashboard. No previous research is required.
+2. Scroll to the next cards and choose **Add visible listings**. Each click reads up to 100 supported cards intersecting the viewport. A preview holds up to 500 unique listings. A repeat replaces the earlier card for the same path. Changing tabs or navigating clears the preview.
+3. Sort the side panel by queue, favorites, scoped reviews, rating or confirmed USD price. Filter by country, seller, title or tag. Fiverr's own results order stays intact. Missing numbers sort last.
+4. Inspect Top focus keywords and evidence dates. A tag counts once per listing. Select **Save** to store only the filtered listings as a research session. Open Research Workspace for history and comparison.
+5. With automatic badges enabled, expand **Top focus keywords** on the page when tagged cards are in view. It updates as you scroll. Turn off Gig tags to hide it.
+
+For authorized imports, separate tags with a vertical bar. The six-column 0.4.5 template remains valid. Enable **Include saved gig details** to fill missing values on matching cards and in batch previews. No background lookup visits individual gigs. A missing country, tag, queue or favorite count requires an authorized source. Flag rendering depends on browser fonts.

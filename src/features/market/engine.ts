@@ -113,7 +113,9 @@ export function analyzeMarket(s: Session, tier: string, now = Date.now()) {
       "Seller queue": gigs.filter((g) => g.seller.queue != null).length,
       "Seller country": gigs.filter((g) => g.seller.country).length,
       "Seller reviews": gigs.filter(
-        (g) => g.reviews !== null && g.reviewScope === "seller",
+        (g) =>
+          g.seller.reviews != null ||
+          (g.reviews !== null && g.reviewScope === "seller"),
       ).length,
       "Unscoped reviews": gigs.filter(
         (g) => g.reviews !== null && g.reviewScope === "unknown",

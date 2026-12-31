@@ -1,10 +1,10 @@
 import type { Gig } from "./model.ts";
 import { marketplace } from "./page.ts";
-// Serialized by Chrome. Only inspect one rendered card or a public gig header.
+// Serialized by Chrome. Review a visible card, a requested viewport or a gig header.
 export function inspectVisible(
   expected: string,
   detail: boolean,
-  target?: HTMLElement,
+  target?: HTMLElement | "batch",
 ) {
   if (location.href !== expected) return null;
   const visible = (e: HTMLElement) =>
@@ -17,6 +17,22 @@ export function inspectVisible(
       e.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true }));
   const text = (e: HTMLElement) => (visible(e) ? e.innerText.trim() : "");
   function details(root: HTMLElement, lines: Set<string>) {
+    const tags = new Set<string>();
+    for (const tag of root.querySelectorAll<HTMLElement>(
+      '[data-testid="gig-tag"],.gig-tags a,.gig-tags li',
+    )) {
+      if (
+        detail &&
+        tag.closest(
+          'article,.gig-card,.gig-card-layout,[data-testid="gig-card"],aside,.recommendations',
+        )
+      )
+        continue;
+      const label = text(tag);
+      if (label && label.length <= 100 && !label.includes(",")) tags.add(label);
+    }
+    if (tags.size && tags.size <= 50)
+      lines.add("Gig tags: " + [...tags].join(", "));
     const selectors =
       '.seller-country,[data-testid="seller-country"],.seller-status,[data-testid="seller-status"],.orders-in-queue,.collect-count,[data-testid="favorite-count"],.seller-stats li,.seller-card li,.about-seller li,[data-testid="seller-card"] li,button[aria-label]';
     for (const e of root.querySelectorAll<HTMLElement>(selectors)) {
@@ -130,7 +146,7 @@ export function inspectVisible(
     };
   }
   const labels: string[] = [];
-  if (!target)
+  if (!target || target === "batch")
     for (const el of document.querySelectorAll<HTMLElement>(
       'main h2,main h3,[data-testid*="result-count"],[class*="results-count"],[class*="services-count"],main span,main p',
     )) {
@@ -151,55 +167,76 @@ export function inspectVisible(
     }
   const selector =
     'article,[data-testid="gig-card"],.gig-card-layout,.gig-card';
-  const selection = target ? null : window.getSelection();
-  const node = selection?.isCollapsed ? null : selection?.anchorNode;
-  const selected = node?.parentElement?.closest<HTMLElement>(selector);
-  const card =
-    target ??
-    selected ??
-    Array.from(document.querySelectorAll<HTMLElement>(selector)).find((e) => {
-      const rect = e.getBoundingClientRect();
-      return (
-        !e.querySelector(selector) &&
-        visible(e) &&
-        rect.bottom > 0 &&
-        rect.top < innerHeight &&
-        rect.right > 0 &&
-        rect.left < innerWidth &&
-        e.querySelector("a[href]")
-      );
-    });
-  const empty = { labels, url: "", title: "", lines: [] as string[] };
-  if (!card || !visible(card) || card.querySelector(selector)) return empty;
-  const bounds = card.getBoundingClientRect();
-  if (
-    bounds.bottom <= 0 ||
-    bounds.top >= innerHeight ||
-    bounds.right <= 0 ||
-    bounds.left >= innerWidth
-  )
-    return empty;
-  const links = Array.from(
-    card.querySelectorAll<HTMLAnchorElement>("a[href]"),
-  ).filter(
-    (a) =>
-      a.origin === location.origin &&
-      /^\/[\w]+\/[\w]+(?:-[\w]+)+\/?$/.test(a.pathname) &&
-      visible(a),
-  );
-  if (new Set(links.map((a) => a.pathname.replace(/\/$/, ""))).size !== 1)
-    return empty;
-  const title = links
-    .map(text)
-    .find((t) => t && !/^(from\s|starting at )/i.test(t));
-  if (!title) return empty;
-  const lines = fields(card, links[0].pathname);
-  return {
-    labels,
-    url: location.origin + links[0].pathname,
-    title: title?.slice(0, 200) ?? "",
-    lines,
-  };
+  type Card = { labels: string[]; url: string; title: string; lines: string[] };
+  if (target === "batch") {
+    if (
+      detail ||
+      !/^https:\/\/(www\.)?fiverr\.com\/search\/gigs\/?$/.test(
+        location.origin + location.pathname,
+      )
+    )
+      return null;
+    const cards: Card[] = [];
+    for (const element of document.querySelectorAll<HTMLElement>(selector)) {
+      if (element.closest('a,button,form,[role="button"]')) continue;
+      const item = read(element);
+      if (item.url) cards.push(item);
+      if (cards.length === 100) break;
+    }
+    return { labels, url: "", title: "", lines: [], cards };
+  }
+  return read(target);
+  function read(target?: HTMLElement): Card {
+    const selection = target ? null : window.getSelection();
+    const node = selection?.isCollapsed ? null : selection?.anchorNode;
+    const selected = node?.parentElement?.closest<HTMLElement>(selector);
+    const card =
+      target ??
+      selected ??
+      Array.from(document.querySelectorAll<HTMLElement>(selector)).find((e) => {
+        const rect = e.getBoundingClientRect();
+        return (
+          !e.querySelector(selector) &&
+          visible(e) &&
+          rect.bottom > 0 &&
+          rect.top < innerHeight &&
+          rect.right > 0 &&
+          rect.left < innerWidth &&
+          e.querySelector("a[href]")
+        );
+      });
+    const empty = { labels, url: "", title: "", lines: [] as string[] };
+    if (!card || !visible(card) || card.querySelector(selector)) return empty;
+    const bounds = card.getBoundingClientRect();
+    if (
+      bounds.bottom <= 0 ||
+      bounds.top >= innerHeight ||
+      bounds.right <= 0 ||
+      bounds.left >= innerWidth
+    )
+      return empty;
+    const links = Array.from(
+      card.querySelectorAll<HTMLAnchorElement>("a[href]"),
+    ).filter(
+      (a) =>
+        a.origin === location.origin &&
+        /^\/[\w]+\/[\w]+(?:-[\w]+)+\/?$/.test(a.pathname) &&
+        visible(a),
+    );
+    if (new Set(links.map((a) => a.pathname.replace(/\/$/, ""))).size !== 1)
+      return empty;
+    const title = links
+      .map(text)
+      .find((t) => t && !/^(from\s|starting at )/i.test(t));
+    if (!title) return empty;
+    const lines = fields(card, links[0].pathname);
+    return {
+      labels,
+      url: location.origin + links[0].pathname,
+      title: title?.slice(0, 200) ?? "",
+      lines,
+    };
+  }
 }
 
 const currencies: Record<string, string> = {
@@ -293,7 +330,11 @@ export function normalizeCard(
     return { value, scope: scope ?? ("unknown" as const) };
   }
   const rating = metric(ratings),
-    review = metric(reviews);
+    review = metric(
+      reviews.some((r) => r.scope !== "seller")
+        ? reviews.filter((r) => r.scope !== "seller")
+        : reviews,
+    );
   const price = one(lines.map(parsePrice).filter((p) => p !== null));
   const tags = field(/^gig tags:\s+(.+)$/i)
     ?.split(",")
@@ -306,6 +347,7 @@ export function normalizeCard(
     seller: {
       id: path.split("/")[1],
       name: field(/^seller:\s+(.+)$/i),
+      reviews: metric(reviews.filter((r) => r.scope === "seller")).value,
       queue: labelledCount("seller orders? in queue"),
       status: one(
         lines.flatMap((line) =>

@@ -1,3 +1,13 @@
+# Search research · 0.4.6
+
+Based on main ac943d9. Added a visible search batch, multi-viewport deduplication, preview, country and text filters, sorting, top tag counts before save, automatic on-page tag summary, country flag hints and separate seller review counts. The side panel orders its comparison rows without rearranging the host site. Explicit confirmation stores the filtered set in the existing workspace. Supported fields and import instructions are in README.md.
+
+No authorized live source for missing listing details was supplied. The extension uses only rendered cards, permitted reviewed observations and authorized local imports. No additional HTTP requests, permissions or background visits. Missing fields, unseen cards, localization, changing layouts and font support limit results. Live Chrome comparison with the reference remains unverified.
+
+Node 24 passed 47 tests. Production TypeScript compilation, Vite build and ten-file ZIP verification passed. Synthetic Chromium verification uses local fixtures with simulated extension APIs. For native checks load the extracted ZIP in Chrome, grant access on a permitted search and compare visible values with preview rows. Scroll, add an overlapping set, filter, save and reload. Confirm hidden tags stay hidden, count zero stays zero and imported dates survive export and restore. Compare against the reference separately, on the same search and date.
+
+## Earlier release
+
 # Unified marketplace intelligence · 0.4.5
 
 The requested 0.4.4 version was already released at fe01c5e. This follow-up retains its badge placement and optional saved overlay as well as the 0.4.3 functionality at dacf90e.
