@@ -5,6 +5,7 @@ const label = z.string().trim().min(1).max(200);
 const count = z.number().int().nonnegative().max(1e9).nullable();
 const scope = z.enum(["listing", "seller", "unknown"]);
 export const seller = z.strictObject({
+  name: label.nullable().optional(),
   id: label.nullable(),
   country: label.nullable(),
   level: label.nullable(),
@@ -35,7 +36,7 @@ export const snapshot = z.strictObject({
     kind: z.enum(["observed", "imported"]),
     recordedAt: z.iso.datetime(),
   }),
-  provider: z.enum(["manual", "selection", "import"]),
+  provider: z.enum(["manual", "selection", "import", "page"]),
 });
 export const session = z
   .strictObject({
@@ -55,6 +56,7 @@ export const session = z
           .refine((v) => marketplace(v)?.url === v),
         unit: z.enum(["freelancers", "listings", "results"]),
         count,
+        displayedLabel: label.nullable().optional(),
         observedAt: z.iso.datetime(),
         source: z.literal("reviewed"),
       })

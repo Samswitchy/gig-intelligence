@@ -10,10 +10,13 @@ assert.deepEqual(manifest.permissions, [
   "scripting",
   "storage",
 ]);
+assert.deepEqual(manifest.optional_host_permissions, [
+  "https://www.fiverr.com/*",
+  "https://fiverr.com/*",
+]);
 for (const field of [
   "host_permissions",
   "optional_permissions",
-  "optional_host_permissions",
   "content_scripts",
   "externally_connectable",
 ])

@@ -80,6 +80,12 @@ export function Dashboard({
         </p>
         {c && (
           <p className="break-all">
+            {c.displayedLabel && (
+              <>
+                Page label · {c.displayedLabel}
+                <br />
+              </>
+            )}
             Reviewed {c.observedAt} · {c.url} · {c.count ?? "Unknown"} {c.unit}
           </p>
         )}
@@ -125,7 +131,12 @@ export function Dashboard({
           </p>
           {d.rows.slice(0, 10).map(({ gig: g }) => (
             <p key={g.id}>
-              {g.title ?? g.id} · {g.seller.id ?? "Unknown seller"} ·{" "}
+              {g.title ?? g.id} ·{" "}
+              {g.seller.name ?? g.seller.id ?? "Unknown seller"} ·{" "}
+              {g.seller.level ?? "Level unknown"} · Starting{" "}
+              {value(g.startingUSD ?? null, " USD")} · Rating ({g.ratingScope}){" "}
+              {g.rating ?? "Unknown"} · Reviews ({g.reviewScope}){" "}
+              {g.reviews ?? "Unknown"} ·{" "}
               {value(
                 equivalent(g, current.scope, "Basic")?.price ?? null,
                 " USD",

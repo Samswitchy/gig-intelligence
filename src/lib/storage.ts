@@ -78,3 +78,16 @@ export function subscribe(notify: () => void) {
   window.addEventListener("storage", onChange);
   return () => window.removeEventListener("storage", onChange);
 }
+
+// Display options are device preferences, independent of research backups.
+const badgeKey = "hiddenBadgeFields";
+export async function loadBadgeFields(): Promise<string[]> {
+  const raw = local
+    ? (await local.get(badgeKey))[badgeKey]
+    : JSON.parse(localStorage.getItem(badgeKey) ?? "[]");
+  return Array.isArray(raw) ? raw.filter((k) => typeof k === "string") : [];
+}
+export async function saveBadgeFields(hidden: string[]) {
+  if (local) await local.set({ [badgeKey]: hidden });
+  else localStorage.setItem(badgeKey, JSON.stringify(hidden));
+}

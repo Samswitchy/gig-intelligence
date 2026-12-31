@@ -34,7 +34,7 @@ function Observation({
       <h2>{g.title ?? g.id}</h2>
       <p>
         {g.id} · Position {g.position ?? "unknown"} ·{" "}
-        {g.seller.id ?? "Unknown seller"} ·{" "}
+        {g.seller.name ?? g.seller.id ?? "Unknown seller"} ·{" "}
         {g.seller.country ?? "Unknown country"} ·{" "}
         {g.seller.level ?? "Unknown level"}
       </p>
@@ -111,6 +111,7 @@ function Sample({ current, data, update }: Controls & { current: Session }) {
           g.id,
           g.title,
           g.seller.id,
+          g.seller.name ?? null,
           g.seller.country,
           g.seller.level,
           ...(g.tags ?? []),
