@@ -375,3 +375,100 @@ test("page source preserves seller name, level and metric scopes without guessin
     "Studio A",
   );
 });
+
+import { normalizeCard, parsePrice } from "../src/features/market/reader.ts";
+import { duplicateObservation } from "../src/features/market/engine.ts";
+const card = {
+  url: "https://www.fiverr.com/studio/create-art",
+  title: "Artwork",
+  labels: ["120,000+ results"],
+  lines: [
+    "From $30",
+    "Rating: 4.9 (31)",
+    "1,002 favorites",
+    "0 orders in queue",
+    "Gig tags: Art, art",
+  ],
+};
+test("one normalized model powers badges and saved card evidence", () => {
+  const { item, count } = parseVisible(card, sample.createdAt);
+  assert.deepEqual(item.gig, normalizeCard(card));
+  assert.equal(item.gig.favorites, 1002);
+  assert.equal(item.gig.reviews, 31);
+  assert.equal(item.gig.reviewScope, "unknown");
+  assert.equal(item.gig.startingPrice.currency, null);
+  assert.equal(item.gig.startingUSD, null);
+  assert.equal(count, null);
+  assert.match(badges(item).text, /From \$30/);
+  assert.equal(
+    analyzeMarket({ ...sample, observations: [item] }, "Basic").tags[0][1],
+    1,
+  );
+  assert.equal(duplicateObservation([item], { ...item, id: "other" }), true);
+});
+test("currency labels round trip and only confirmed USD enters dollar distributions", () => {
+  const entries = ["CA$12.50", "€15", "USD 1,200", "AU$9", "£20", "$99"].map(
+    (label, i) =>
+      parseVisible(
+        { ...card, url: card.url + i, lines: ["From " + label] },
+        sample.createdAt,
+      ).item,
+  );
+  assert.deepEqual(
+    entries.map((o) => o.gig.startingPrice.currency),
+    ["CAD", "EUR", "USD", "AUD", null, null],
+  );
+  const sessionData = { ...sample, observations: entries };
+  assert.deepEqual(
+    authorized.read(serialize(sessionData)).observations,
+    entries,
+  );
+  assert.deepEqual(
+    evidence(analyzeMarket(sessionData, "Basic")).prices,
+    [1200],
+  );
+  assert.equal(parsePrice("From $12,50"), null);
+  entries[0].gig.startingUSD = 12.5;
+  assert.throws(() => serialize(sessionData));
+});
+test("coverage and freshness exclude repeats, future dates and missing timestamps", () => {
+  const now = Date.parse(sample.createdAt);
+  const observations = [
+    first,
+    first,
+    ...[-31, -30, 1].map((i) =>
+      record("age" + i, { when: new Date(now + i * 86400000).toISOString() }),
+    ),
+  ];
+  const d = analyzeMarket({ ...sample, observations }, "Basic", now);
+  assert.deepEqual(d.freshness, { recent: 1, older: 1, unknown: 2 });
+  assert.equal(d.coverage["Listing reviews"], 1);
+});
+test("contradictory data, abbreviations and ambiguous prices remain unknown", () => {
+  const g = normalizeCard({
+    ...card,
+    lines: [
+      "3 seller reviews",
+      "5 listing reviews",
+      "1K favorites",
+      "From CA$30",
+      "From USD 40",
+    ],
+  });
+  assert.equal(g.reviews, null);
+  assert.equal(g.favorites, null);
+  assert.equal(g.startingPrice, null);
+});
+test("review provenance survives session export and rejects noncanonical page URLs", () => {
+  const url = "https://www.fiverr.com/search/gigs?query=art";
+  const { item } = parseVisible(card, sample.createdAt, url);
+  assert.equal(
+    authorized.read(serialize({ ...sample, observations: [item] }))
+      .observations[0].source.pageUrl,
+    url,
+  );
+  assert.equal(
+    parseVisible(card, sample.createdAt, url + "&private=bad").item,
+    null,
+  );
+});

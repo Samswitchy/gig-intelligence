@@ -1,6 +1,6 @@
 # Gig Intelligence privacy policy
 
-Version 0.4.4
+Version 0.4.5
 
 Gig Intelligence works locally. It does not access browsing history, cookies, credentials or marketplace accounts. It does not send data to the developer or third parties. There are no analytics, advertising or tracking services.
 
@@ -25,3 +25,5 @@ Show Quick View temporarily inserts selected public fields alongside matching li
 Automatic search badges are off by default. Turning them on uses the existing optional Fiverr site grant. While enabled, a local script checks visible search cards for recognizable tags, ratings, orders in queue and seller countries, including when the panel is closed. The script displays these fields on the same page. It never writes the card data to storage, sends it to the worker or requests other pages. Only the switch and display preferences persist. Turn the switch off or disconnect to stop.
 
 Automatic display also recognizes visible seller names, levels, prices, favorites and review counts. Include saved gig details is a separate opt-in, disabled by default. When enabled, the worker provides the isolated search display with a local index of Fiverr gig paths, dates, tags, queue counts, favorites and countries from saved sessions. Matching cards can display these fields when absent on the page. Enable only for information you may disclose on Fiverr. No research goes to a remote service. Turn the switch off to remove saved details.
+
+Confirmed page observations may retain both the canonical search page URL including its search term and the listing URL, plus the displayed price and detected currency. These fields travel with exported research and backups. No new access grant is required in 0.4.5.

@@ -210,7 +210,11 @@ export function Context({
           say("No readable listing. You can still save this search.");
           return;
         }
-        const info = pageObservation.read({ input: result.result, at });
+        const info = pageObservation.read({
+          input: result.result,
+          at,
+          pageUrl: page.url,
+        });
         set({ ...next, info });
         say(
           info.item

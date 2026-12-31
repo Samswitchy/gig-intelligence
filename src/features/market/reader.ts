@@ -1,0 +1,264 @@
+import type { Gig } from "./model.ts";
+import { marketplace } from "./page.ts";
+// Serialized by Chrome. Only inspect one rendered card or a public gig header.
+export function inspectVisible(
+  expected: string,
+  detail: boolean,
+  target?: HTMLElement,
+) {
+  if (location.href !== expected) return null;
+  const visible = (e: HTMLElement) =>
+    e.getClientRects().length > 0 &&
+    !e.closest(
+      '[hidden],[aria-hidden="true"],[inert],form,[contenteditable]',
+    ) &&
+    getComputedStyle(e).visibility === "visible" &&
+    (!e.checkVisibility ||
+      e.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true }));
+  const text = (e: HTMLElement) => (visible(e) ? e.innerText.trim() : "");
+  function fields(root: HTMLElement, path: string) {
+    const lines = new Set<string>();
+    for (const e of root.querySelectorAll<HTMLElement>(
+      "a,span,small,p,b,strong,div,h3,h4,[data-testid]",
+    )) {
+      if (
+        e.closest("button,textarea") ||
+        e.childElementCount > 5 ||
+        !visible(e)
+      )
+        continue;
+      const t = text(e).replace(/\s+/g, " ");
+      if (!t || t.length > 200) continue;
+      if (
+        e.matches(
+          '.seller-name,[data-testid="seller-name"],.seller-info .username',
+        ) ||
+        (e instanceof HTMLAnchorElement &&
+          e.origin === location.origin &&
+          e.pathname.replace(/\/$/, "") === "/" + path.split("/")[1])
+      ) {
+        lines.add("Seller: " + t);
+      } else if (
+        e.matches('[data-testid="gig-reviews"]') &&
+        /^[\d,]+$/.test(t)
+      ) {
+        lines.add(t + " listing reviews");
+      } else if (
+        e.matches('[data-testid="gig-rating"],.rating-score,.rating-value') &&
+        /^\d(?:\.\d+)?$/.test(t)
+      ) {
+        const scope = e.dataset.testid === "gig-rating" ? "Listing " : "";
+        lines.add((scope ? "Listing rating: " : "Rating: ") + t);
+        const next = e.nextElementSibling;
+        const n =
+          next instanceof HTMLElement
+            ? text(next).match(/^\(([\d,]+)\)$/)?.[1]
+            : null;
+        if (n) lines.add(n + " " + scope + "reviews");
+      } else if (
+        /^(?:from\s|starting at |(?:seller |listing )?rating|★|[0-5](?:\.\d+)?\s*\(|[\d,]+ (?:favorites?|orders?|(?:listing |seller )?reviews?)\b|seller[: ]|gig tags:|level |top rated|vetted pro|new seller)/i.test(
+          t,
+        )
+      )
+        lines.add(t);
+      if (lines.size >= 60) break;
+    }
+    return [...lines];
+  }
+
+  if (detail) {
+    const heading = document.querySelector<HTMLElement>("main h1,h1");
+    if (!heading || !text(heading)) return null;
+    const header =
+      heading.closest<HTMLElement>(
+        '[data-testid="gig-header"],.gig-header,header',
+      ) ?? heading.parentElement;
+    return {
+      labels: [],
+      url: location.origin + location.pathname,
+      title: text(heading).slice(0, 200),
+      lines:
+        header && !header.matches("body,main")
+          ? fields(header, location.pathname)
+          : [],
+    };
+  }
+  const labels: string[] = [];
+  if (!target)
+    for (const el of document.querySelectorAll<HTMLElement>(
+      'main h2,main h3,[data-testid*="result-count"],[class*="results-count"],[class*="services-count"],main span,main p',
+    )) {
+      if (
+        el.children.length > 3 ||
+        el.closest(
+          'article,.gig-card,.gig-card-layout,[data-testid="gig-card"]',
+        )
+      )
+        continue;
+      const value = text(el);
+      if (
+        value.length < 85 &&
+        /\d\s+(?:freelancers?|results?|services?|gigs?)\b/i.test(value)
+      )
+        labels.push(value);
+      if (labels.length >= 10) break;
+    }
+  const selector =
+    'article,[data-testid="gig-card"],.gig-card-layout,.gig-card';
+  const selection = target ? null : window.getSelection();
+  const node = selection?.isCollapsed ? null : selection?.anchorNode;
+  const selected = node?.parentElement?.closest<HTMLElement>(selector);
+  const card =
+    target ??
+    selected ??
+    Array.from(document.querySelectorAll<HTMLElement>(selector)).find((e) => {
+      const rect = e.getBoundingClientRect();
+      return (
+        !e.querySelector(selector) &&
+        visible(e) &&
+        rect.bottom > 0 &&
+        rect.top < innerHeight &&
+        rect.right > 0 &&
+        rect.left < innerWidth &&
+        e.querySelector("a[href]")
+      );
+    });
+  const empty = { labels, url: "", title: "", lines: [] as string[] };
+  if (!card || !visible(card) || card.querySelector(selector)) return empty;
+  const bounds = card.getBoundingClientRect();
+  if (
+    bounds.bottom <= 0 ||
+    bounds.top >= innerHeight ||
+    bounds.right <= 0 ||
+    bounds.left >= innerWidth
+  )
+    return empty;
+  const links = Array.from(
+    card.querySelectorAll<HTMLAnchorElement>("a[href]"),
+  ).filter(
+    (a) =>
+      a.origin === location.origin &&
+      /^\/[\w]+\/[\w]+(?:-[\w]+)+\/?$/.test(a.pathname) &&
+      visible(a),
+  );
+  if (new Set(links.map((a) => a.pathname.replace(/\/$/, ""))).size !== 1)
+    return empty;
+  const title = links
+    .map(text)
+    .find((t) => t && !/^(from\s|starting at )/i.test(t));
+  if (!title) return empty;
+  const lines = fields(card, links[0].pathname);
+  return {
+    labels,
+    url: location.origin + links[0].pathname,
+    title: title?.slice(0, 200) ?? "",
+    lines,
+  };
+}
+
+const currencies: Record<string, string> = {
+  US$: "USD",
+  CA$: "CAD",
+  AU$: "AUD",
+  "€": "EUR",
+  "₹": "INR",
+  USD: "USD",
+  CAD: "CAD",
+  AUD: "AUD",
+  EUR: "EUR",
+  GBP: "GBP",
+  INR: "INR",
+};
+export function parsePrice(line: string) {
+  const m = line.match(
+    /^(?:from|starting at)\s+((?:US|CA|AU)?\$|[€£₹]|USD|EUR|GBP|CAD|AUD|INR)\s*((?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d{1,2})?)$/i,
+  );
+  if (!m) return null;
+  const amount = Number(m[2].replaceAll(",", ""));
+  return amount <= 1e9
+    ? { amount, currency: currencies[m[1].toUpperCase()] ?? null, label: line }
+    : null;
+}
+
+export function normalizeCard(
+  input: NonNullable<ReturnType<typeof inspectVisible>>,
+): Gig | null {
+  const page = marketplace(input.url);
+  if (page?.kind !== "Gig candidate") return null;
+  const path = new URL(page.url).pathname;
+  if (path.length > 200) return null;
+  const lines = input.lines;
+  function one<T>(items: T[]) {
+    return new Set(items.map((item) => JSON.stringify(item))).size === 1
+      ? items[0]
+      : null;
+  }
+  function field(re: RegExp) {
+    return one(lines.flatMap((line) => line.match(re)?.slice(1) ?? []));
+  }
+  function count(v: string | null) {
+    if (!v || !/^(?:\d{1,3}(?:,\d{3})+|\d+)$/.test(v)) return null;
+    const n = Number(v.replaceAll(",", ""));
+    return n <= 1e9 ? n : null;
+  }
+  type Metric = { value: number; scope: "seller" | "listing" | "unknown" };
+  const ratings: Metric[] = [],
+    reviews: Metric[] = [];
+  for (const line of lines) {
+    const scope = /\bseller\b/i.test(line)
+      ? "seller"
+      : /\blisting\b/i.test(line)
+        ? "listing"
+        : "unknown";
+    const match = line.match(
+      /^(?:(?:seller |listing )?rating:?\s*|★\s*)?([0-4](?:\.\d+)?|5(?:\.0+)?)(?:\s*\(([\d,.]+[kKmM]?\+?)\))?$/i,
+    );
+    if (match && (match[2] || /rating|★/i.test(line)))
+      ratings.push({ value: Number(match[1]), scope });
+    const n = count(
+      match?.[2] ??
+        line.match(/^([\d,]+) (?:listing |seller )?reviews?$/i)?.[1] ??
+        null,
+    );
+    if (n !== null) reviews.push({ value: n, scope });
+  }
+  function metric(items: Metric[]) {
+    const value = one(items.map((x) => x.value));
+    const scope =
+      value === null
+        ? null
+        : one(items.map((x) => x.scope).filter((s) => s !== "unknown"));
+    return { value, scope: scope ?? ("unknown" as const) };
+  }
+  const rating = metric(ratings),
+    review = metric(reviews);
+  const price = one(lines.map(parsePrice).filter((p) => p !== null));
+  const tags = field(/^gig tags:\s+(.+)$/i)
+    ?.split(",")
+    .map((t) => t.trim())
+    .filter(Boolean);
+  return {
+    id: path,
+    url: page.url,
+    title: input.title || null,
+    seller: {
+      id: path.split("/")[1],
+      name: field(/^seller:\s+(.+)$/i),
+      country: field(/^seller country:\s+(.+)$/i),
+      level: field(
+        /^(?:seller level:\s*)?(level [12]|top rated(?: seller)?|vetted pro|new seller)$/i,
+      ),
+    },
+    tags: tags?.length && tags.length <= 50 ? [...new Set(tags)] : null,
+    queue: count(field(/^([\d,]+) orders? in queue$/i)),
+    favorites: count(field(/^([\d,]+) favorites?$/i)),
+    startingPrice: price,
+    startingUSD: price?.currency === "USD" ? price.amount : null,
+    rating: rating.value,
+    ratingScope: rating.scope,
+    reviews: review.value,
+    reviewScope: review.scope,
+    position: null,
+    packages: null,
+  };
+}

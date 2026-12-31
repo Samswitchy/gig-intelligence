@@ -7,7 +7,7 @@ export function Capture({
   append,
   profiles,
 }: {
-  append: (entry: Snapshot) => void;
+  append: (entry: Snapshot) => boolean;
   profiles: Competitor[];
 }) {
   const [message, setMessage] = useState("");
@@ -120,7 +120,10 @@ export function Capture({
           e.preventDefault();
           try {
             const entry = manual.read(new FormData(e.currentTarget));
-            append(entry);
+            if (!append(entry))
+              return setMessage(
+                "Already saved with the same details, source and observation date.",
+              );
             setPreset({});
             reset((n) => n + 1);
             setMessage("Observation added. Check save status above.");

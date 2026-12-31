@@ -65,9 +65,21 @@ with sync_playwright() as pw:
     page.evaluate("document.querySelector('strong').textContent='Rating: 4.8'")
     page.wait_for_function("chips()[0].includes('4.8')")
     page.evaluate("document.body.append(document.querySelector('article').cloneNode(true))")
-    page.wait_for_function("chips().length===3")
+    page.wait_for_timeout(300)
+    assert page.evaluate("chips().length")==2
     page.evaluate("listeners.forEach(f=>f({hiddenBadgeFields:{newValue:['country','queue']}}))")
     page.wait_for_function("!chips().join('').includes('Italy')&&!chips().join('').includes('queue')")
+    page.evaluate("""()=>{
+        const card=document.querySelectorAll('article')[1]
+        card.insertAdjacentHTML('beforeend','<a id="another" href="/another/second-gig">Second</a>')
+    }""")
+    page.wait_for_function("chips().length===1")
+    page.evaluate("""()=>{
+        document.getElementById('another').remove()
+        document.querySelector('#price').innerHTML="From <strong>CA$1,200</strong>"
+        document.querySelectorAll('article')[1].insertAdjacentHTML('beforeend','<span>0 favorites</span><span>31 listing reviews</span>')
+    }""")
+    page.wait_for_function("chips().length===2&&chips()[1].includes('CA$1,200')&&chips()[1].includes('0 favorites')&&chips()[1].includes('31 reviews (listing)')")
     page.evaluate("listeners.forEach(f=>f({autoBadges:{newValue:false}}))")
     assert page.evaluate("chips().length")==0
     browser.close()

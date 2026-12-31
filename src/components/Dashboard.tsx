@@ -134,9 +134,10 @@ export function Dashboard({
               {g.title ?? g.id} ·{" "}
               {g.seller.name ?? g.seller.id ?? "Unknown seller"} ·{" "}
               {g.seller.level ?? "Level unknown"} · Starting{" "}
-              {value(g.startingUSD ?? null, " USD")} · Rating ({g.ratingScope}){" "}
-              {g.rating ?? "Unknown"} · Reviews ({g.reviewScope}){" "}
-              {g.reviews ?? "Unknown"} ·{" "}
+              {g.startingPrice?.label ?? value(g.startingUSD ?? null, " USD")} ·
+              Rating ({g.ratingScope}) {g.rating ?? "Unknown"} · Reviews (
+              {g.reviewScope}) {g.reviews ?? "Unknown"} · Favorites{" "}
+              {g.favorites ?? "Unknown"} · Queue {g.queue ?? "Unknown"} ·{" "}
               {value(
                 equivalent(g, current.scope, "Basic")?.price ?? null,
                 " USD",

@@ -1,3 +1,4 @@
+import { parsePrice } from "./reader.ts";
 import { marketplace } from "./page.ts";
 import { z } from "zod";
 import { source, offer, profile } from "../../lib/evidence.ts";
@@ -10,31 +11,55 @@ export const seller = z.strictObject({
   country: label.nullable(),
   level: label.nullable(),
 });
-export const listing = z.strictObject({
-  id: label,
-  title: label.nullable(),
-  url: profile.shape.url,
-  seller,
-  tags: z.array(label).max(50).nullable(),
-  favorites: count,
-  startingUSD: z.number().nonnegative().max(1e9).nullable().optional(),
-  rating: profile.shape.rating,
-  ratingScope: scope,
-  reviews: count,
-  reviewScope: scope,
-  queue: count,
-  position: z.number().int().positive().nullable(),
-  packages: z
-    .array(offer.extend({ tier: label, scope: label.nullable() }))
-    .max(10)
-    .nullable(),
-});
+export const listing = z
+  .strictObject({
+    id: label,
+    title: label.nullable(),
+    url: profile.shape.url,
+    seller,
+    tags: z.array(label).max(50).nullable(),
+    favorites: count,
+    startingPrice: z
+      .strictObject({
+        amount: z.number().min(0).max(1e9),
+        currency: z.string().nullable(),
+        label,
+      })
+      .nullable()
+      .optional(),
+    startingUSD: z.number().nonnegative().max(1e9).nullable().optional(),
+    rating: profile.shape.rating,
+    ratingScope: scope,
+    reviews: count,
+    reviewScope: scope,
+    queue: count,
+    position: z.number().int().positive().nullable(),
+    packages: z
+      .array(offer.extend({ tier: label, scope: label.nullable() }))
+      .max(10)
+      .nullable(),
+  })
+  .refine((g) => {
+    if (!g.startingPrice) return true;
+    const parsed = parsePrice(g.startingPrice.label);
+    return (
+      parsed?.currency === g.startingPrice.currency &&
+      parsed.amount === g.startingPrice.amount &&
+      (g.startingUSD ?? null) ===
+        (parsed.currency === "USD" ? parsed.amount : null)
+    );
+  });
 export const snapshot = z.strictObject({
   id: label,
   gig: listing,
   source: source.extend({
     kind: z.enum(["observed", "imported"]),
     recordedAt: z.iso.datetime(),
+    pageUrl: z
+      .string()
+      .max(1024)
+      .refine((v) => marketplace(v)?.url === v)
+      .optional(),
   }),
   provider: z.enum(["manual", "selection", "import", "page"]),
 });
