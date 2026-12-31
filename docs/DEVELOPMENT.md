@@ -45,3 +45,7 @@ Run `npm.cmd run package` to test, rebuild and verify the ZIP. GitHub Actions ru
 ## Windows 0.4.2 regression
 
 Use a fresh profile and extract the Chrome preview artifact. Verify denied access leaves the temporary toolbar path usable. Connect on a permitted public search, check the keyword and one selected title, confirm without a scope and compare the saved URL and count. Switch searches and confirm only the URL preview refreshes. Review another card, verify that hidden or unavailable fields stay unknown, toggle badge fields, reload and check persistence. Disconnect and confirm the optional grant has been removed in Chrome.
+
+## 0.4.3 search display
+
+After building, run python tests/auto_badges.py alongside tests/browser.py. The synthetic test simulates Chrome APIs. In native Chrome verify opt-in on an existing search, a new search with the panel closed, scrolling, navigation, disabling and permission revocation. Check that no new research records appear and no extra network requests originate from the extension.

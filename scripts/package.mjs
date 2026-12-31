@@ -39,6 +39,7 @@ const paths = [
   "manifest.json",
   entry,
   manifest.background.service_worker,
+  "auto.js",
   ...Object.values(manifest.icons),
   ...assets,
 ];

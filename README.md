@@ -109,3 +109,9 @@ On a public Fiverr search, select **Connect Fiverr** and approve optional site a
 Highlight a gig title before review to choose a specific card. Without a selection the extension tries the first supported visible card. Review only listings you have permission to use. The preview includes recognized fields and exact English result counts. A gig detail page supplies its heading, public path and supported visible header fields. Confirm to save, or add another reviewed listing to the same search. Scope is optional. Without it, scoped prices stay unknown.
 
 Choose **Badge settings** to select fields, then **Show Quick View**. Changes to badge preferences stop the current display. Show it again to apply. Only recognized public or previously saved fields appear. Sorting and tag analysis remain in Research Workspace. No private metrics or bulk feed are connected.
+
+## Automatic search badges in 0.4.3
+
+On Dashboard turn on **Automatic search badges** and approve optional Fiverr site access. Use this only where permitted. Search on Fiverr and scroll normally. The display works with the panel closed. Under **Badge settings**, toggle gig tags, ratings, visible orders in queue and seller country. Switch automatic badges off to use the previous saved overlay on search results.
+
+Only supported visible English labels and recognizable rating elements on public search cards appear. A card with no recognizable information gets no badge. No gig pages are opened, no metrics are fetched and no research is saved by this mode. Orders in queue do not establish sales. Chrome layouts and Fiverr markup may change. Native Chrome testing is still required.

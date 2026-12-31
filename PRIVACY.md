@@ -1,6 +1,6 @@
 # Gig Intelligence privacy policy
 
-Version 0.4.2
+Version 0.4.3
 
 Gig Intelligence works locally. It does not access browsing history, cookies, credentials or marketplace accounts. It does not send data to the developer or third parties. There are no analytics, advertising or tracking services.
 
@@ -21,3 +21,5 @@ Connect Fiverr requests optional access to https://www.fiverr.com and https://fi
 Connecting or pressing Review active tab reads a visible result label and a single selected or first visible supported gig card, or a gig heading, on a supported public page. Only confirm information you may use. Saving retains reviewed fields, cleaned URL, keyword and time. Display preferences persist separately from research backups.
 
 Show Quick View temporarily inserts selected public fields alongside matching links or a gig heading. Sites may detect inserted elements. Only display fields you can disclose. Disable badges in the panel or reload the page. No external request is made by the extension.
+
+Automatic search badges are off by default. Turning them on uses the existing optional Fiverr site grant. While enabled, a local script checks visible search cards for recognizable tags, ratings, orders in queue and seller countries, including when the panel is closed. The script displays these fields on the same page. It never writes the card data to storage, sends it to the worker or requests other pages. Only the switch and display preferences persist. Turn the switch off or disconnect to stop.
