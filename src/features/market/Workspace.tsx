@@ -55,6 +55,9 @@ function Observation({
         {g.seller.status && " · Observed " + g.seller.status} · Favorites{" "}
         {g.favorites ?? "unknown"} · Queue {g.queue ?? "unknown"}
       </p>
+      {s.annotationFields?.length && (
+        <p>Visible annotations · {s.annotationFields.join(", ")}</p>
+      )}
       {scores(g) && <p>{scores(g)}</p>}
       {Object.entries(item.inherited ?? {}).map(([k, v]) => (
         <p key={k}>

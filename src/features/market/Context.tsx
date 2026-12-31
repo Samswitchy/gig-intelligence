@@ -1,6 +1,8 @@
 import { useEffect, useState, useRef } from "react";
 import {
   loadBadgeFields,
+  setDisplaySwitch,
+  watchDisplaySwitch,
   setAutoBadges,
   watchAutoBadges,
   setSavedOverlay,
@@ -44,6 +46,10 @@ export function Context({
 }: Controls & { current?: Session; select: (id: string) => void }) {
   const [batch, setBatch] = useState<Session>();
   const [issue, setIssue] = useState("");
+  const [annotations, readNotes] = useState(false),
+    [repeat, showBasics] = useState(false);
+  useEffect(() => watchDisplaySwitch("readAnnotations", readNotes), []);
+  useEffect(() => watchDisplaySwitch("repeatBasics", showBasics), []);
   const [savedOverlay, showSaved] = useState(false);
   useEffect(() => watchSavedOverlay(showSaved), []);
   const [auto, setAuto] = useState(false);
@@ -206,7 +212,7 @@ export function Context({
         const [result] = await chrome.scripting.executeScript({
           target: { tabId: tab.id },
           func: inspectVisible,
-          args: [tab.url, page.kind === "Gig candidate"],
+          args: [tab.url, page.kind === "Gig candidate", null, annotations],
         });
         if (token !== generation.current) return;
         if (!result?.result || !Array.isArray(result.result.labels)) {
@@ -317,10 +323,27 @@ export function Context({
         />
       </label>
       <p>
-        Badges show recognizable details below each price. Missing tags, queues
-        and countries stay hidden. Online status requires a visible seller
-        label. Use only where permitted.
+        Extra research only by default. Cards without additional data have no GI
+        badge.
       </p>
+      <label className="flex items-center justify-between gap-2">
+        <b>Read visible Quick View annotations</b>
+        <input
+          type="checkbox"
+          role="switch"
+          checked={annotations}
+          onChange={() =>
+            void setDisplaySwitch("readAnnotations", !annotations).catch(() =>
+              say("Unable to change annotation access."),
+            )
+          }
+        />
+      </label>
+      <small>
+        Use only where permitted. Requires visible tags and metric badges from
+        Quick View on the same card. GI reads displayed values and exact hover
+        labels, without opening other pages. Review listings to save.
+      </small>
       {auto && (
         <>
           <label className="flex items-center justify-between gap-2">
@@ -417,6 +440,7 @@ export function Context({
         </>
       )}
       <SearchBatch
+        annotations={annotations}
         sessions={data.sessions}
         enrich={savedOverlay && auto}
         save={(s) => {
@@ -433,27 +457,44 @@ export function Context({
       </p>
       <details>
         <summary>Badge settings</summary>
-        {(Object.keys(options) as Field[]).map((k) => (
-          <label className="flex justify-between items-center py-2" key={k}>
-            {options[k]}
-            <input
-              type="checkbox"
-              role="switch"
-              checked={!hidden.includes(k)}
-              onChange={() => {
-                stop();
-                say("");
-                const next = hidden.includes(k)
-                  ? hidden.filter((v) => v !== k)
-                  : [...hidden, k];
-                hide(next);
-                void saveBadgeFields(next).catch(() =>
-                  say("Unable to save display preferences."),
-                );
-              }}
-            />
-          </label>
-        ))}
+        <label className="flex justify-between items-center py-2">
+          Repeat standard Fiverr details
+          <input
+            type="checkbox"
+            role="switch"
+            checked={repeat}
+            onChange={() =>
+              void setDisplaySwitch("repeatBasics", !repeat).catch(() =>
+                say("Unable to update badge settings."),
+              )
+            }
+          />
+        </label>
+        {(Object.keys(options) as Field[])
+          .filter(
+            (k) => !auto || repeat || !["name", "level", "price"].includes(k),
+          )
+          .map((k) => (
+            <label className="flex justify-between items-center py-2" key={k}>
+              {options[k]}
+              <input
+                type="checkbox"
+                role="switch"
+                checked={!hidden.includes(k)}
+                onChange={() => {
+                  stop();
+                  say("");
+                  const next = hidden.includes(k)
+                    ? hidden.filter((v) => v !== k)
+                    : [...hidden, k];
+                  hide(next);
+                  void saveBadgeFields(next).catch(() =>
+                    say("Unable to save display preferences."),
+                  );
+                }}
+              />
+            </label>
+          ))}
         <small>Automatic badges update as you change these settings.</small>
       </details>
       <details>

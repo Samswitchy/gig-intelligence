@@ -1,5 +1,10 @@
 import { stars, reviews } from "./display.ts";
-import { inspectVisible, normalizeCard, parsePrice } from "./reader.ts";
+import {
+  applyNotes,
+  inspectVisible,
+  normalizeCard,
+  parsePrice,
+} from "./reader.ts";
 import { flag } from "./flags.ts";
 // A display-only overlay. Keep all page text in the isolated world of this tab.
 (() => {
@@ -11,6 +16,8 @@ import { flag } from "./flags.ts";
   globalThis.clearGigBadges?.();
   const cards = 'article,.gig-card-layout,.gig-card,[data-testid="gig-card"]';
   const mounted = new Map();
+  let annotations = false,
+    repeat = false;
   let hidden = [],
     timer,
     disposed = false;
@@ -36,7 +43,7 @@ import { flag } from "./flags.ts";
     }
     schedule();
   }
-  function values(card, gig, path) {
+  function values(card, gig, path, used) {
     const anchor = Array.from(
       card.querySelectorAll("a,span,p,div,strong"),
     ).find(
@@ -50,11 +57,17 @@ import { flag } from "./flags.ts";
       result.set(key, value);
       parts.push(...(Array.isArray(value) ? chips(value) : [value]));
     }
-    field("name", gig.seller.name);
-    field("level", gig.seller.level);
-    field("price", gig.startingPrice?.label);
-    field("ratings", stars(gig));
-    field("ratings", reviews(gig));
+    if (repeat) {
+      field("name", gig.seller.name);
+      field("level", gig.seller.level);
+      field("price", gig.startingPrice?.label);
+      field("ratings", stars(gig));
+      field("ratings", reviews(gig));
+    }
+    if (gig.seller.ratingCount != null)
+      field("ratings", gig.seller.ratingCount + " seller ratings");
+    if (!repeat && gig.reviewScope === "seller" && gig.reviews != null)
+      field("ratings", gig.reviews + " seller reviews");
     if (gig.queue !== null) field("queue", "In queue " + gig.queue);
     if (gig.favorites !== null)
       field("favorites", gig.favorites + " favorites");
@@ -66,10 +79,19 @@ import { flag } from "./flags.ts";
       field("sellerQueue", "Seller queue " + gig.seller.queue);
     field("status", gig.seller.status);
     field("tags", gig.tags);
+    if (
+      used.some((k) => !hidden.includes(k === "sellerRatings" ? "ratings" : k))
+    )
+      parts.push("Visible annotation");
     const record = saved.get(path);
     const groups = new Map();
     for (const [key, item] of Object.entries(record ?? {})) {
       if (hidden.includes(key) || result.has(key)) continue;
+      if (
+        key === "sellerRatings" &&
+        (hidden.includes("ratings") || gig.seller.ratingCount != null)
+      )
+        continue;
       if (key.endsWith("Reviews") && hidden.includes("ratings")) continue;
       if (
         key === "sellerReviews" &&
@@ -89,6 +111,7 @@ import { flag } from "./flags.ts";
       const group = groups.get(label) ?? [];
       const v = item.value;
       if (key === "tags") group.push(...chips(v));
+      else if (key === "sellerRatings") group.push(v + " seller ratings");
       else if (key === "country") group.push(flag(v) + " " + v);
       else if (key === "sellerReviews") group.push(v + " seller reviews");
       else if (key === "listingReviews") group.push(v + " listing reviews");
@@ -139,7 +162,7 @@ import { flag } from "./flags.ts";
         chip.style.cssText += ";background:#ffe4e6;color:#9f1239";
       if (/^(In queue|Seller queue)/.test(label))
         chip.style.cssText += ";background:#dcfce7;color:#166534";
-      if (/seller reviews/.test(label))
+      if (/seller (reviews|ratings)/.test(label))
         chip.style.cssText += ";background:#fef3c7;color:#92400e";
       if (label === "GI")
         chip.style.cssText += ";background:#047857;color:white";
@@ -185,9 +208,10 @@ import { flag } from "./flags.ts";
         !visible(card)
       )
         continue;
-      const input = inspectVisible(location.href, false, card);
+      const input = inspectVisible(location.href, false, card, annotations);
       const gig = input && normalizeCard(input);
       if (!gig || seen.has(gig.id)) continue;
+      const used = applyNotes(gig, input);
       const tags = gig.tags ?? saved.get(gig.id)?.tags?.value;
       if (!hidden.includes("tags") && tags?.length) {
         tagged++;
@@ -199,7 +223,7 @@ import { flag } from "./flags.ts";
         ))
           counts.set(t, (counts.get(t) ?? 0) + 1);
       }
-      const { parts, anchor } = values(card, gig, gig.id);
+      const { parts, anchor } = values(card, gig, gig.id, used);
       if (parts.length) {
         draw(card, parts, anchor);
         keep.add(card);
@@ -236,6 +260,7 @@ import { flag } from "./flags.ts";
         "style",
         "aria-hidden",
         "aria-label",
+        "title",
         "data-testid",
         "inert",
       ],
@@ -255,6 +280,14 @@ import { flag } from "./flags.ts";
       void chrome.storage.local
         .get("savedOverlay")
         .then((s) => loadSaved(s.savedOverlay));
+    }
+    if (changes.readAnnotations) {
+      annotations = changes.readAnnotations.newValue === true;
+      schedule();
+    }
+    if (changes.repeatBasics) {
+      repeat = changes.repeatBasics.newValue === true;
+      schedule();
     }
     if (changes.hiddenBadgeFields) {
       hidden = changes.hiddenBadgeFields.newValue ?? [];
@@ -280,11 +313,19 @@ import { flag } from "./flags.ts";
   addEventListener("resize", schedule);
   addEventListener("pagehide", stop);
   chrome.storage.local
-    .get(["autoBadges", "hiddenBadgeFields", "savedOverlay"])
+    .get([
+      "autoBadges",
+      "hiddenBadgeFields",
+      "savedOverlay",
+      "readAnnotations",
+      "repeatBasics",
+    ])
     .then((settings) => {
       if (disposed) return;
       if (!settings.autoBadges) return stop();
       if (settings.savedOverlay) void loadSaved(true);
+      annotations = settings.readAnnotations === true;
+      repeat = settings.repeatBasics === true;
       hidden = settings.hiddenBadgeFields ?? [];
       refresh();
     })

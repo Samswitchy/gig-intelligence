@@ -1,3 +1,9 @@
+# Extra research badges · 0.4.7
+
+Based on main 9bdc35a. Standard card repetition is optional. Visible annotation recognition is a separate opt-in. The annotation reader requires a single recognizable metric row with at least one verified count. It checks rendered text against user-facing tooltips, ignores ambiguous totals, and treats missing queues as absent. A seller rating count is distinct from reviews. The badge script handles delayed insertion, title changes and switching off. Sources remain unverified.
+
+48 Node tests passed, including annotation provenance and native zero precedence. Production build, ZIP verification and synthetic automatic badge tests passed. The managed browser blocks unpacked extension installation. Verify manually in Chrome with both extensions enabled using the steps in README.md. Check that no standard details repeat by default, enable annotation reading, compare each value with its hover label, save a batch and reopen the workspace. No independent enrichment feed or live compatibility claim.
+
 # Search research · 0.4.6
 
 Based on main ac943d9. Added a visible search batch, multi-viewport deduplication, preview, country and text filters, sorting, top tag counts before save, automatic on-page tag summary, country flag hints and separate seller review counts. The side panel orders its comparison rows without rearranging the host site. Explicit confirmation stores the filtered set in the existing workspace. Supported fields and import instructions are in README.md.

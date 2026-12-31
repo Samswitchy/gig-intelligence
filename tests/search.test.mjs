@@ -69,3 +69,41 @@ test("Authorized tag and scoped review fallback preserves dates and visible zero
   assert.equal(flag("Pakistan"), "🇵🇰");
   assert.equal(flag("unknown"), "");
 });
+test("Visible annotations preserve provenance, independent rating counts and page precedence", () => {
+  const sample = previewBatch(
+    batch({
+      ...a,
+      annotation: {
+        queue: 5,
+        tags: ["mobile app"],
+        favorites: 624,
+        sellerRatings: 312,
+        country: "India",
+      },
+    }),
+    url,
+    at,
+  );
+  const [entry] = sessionFile.parse(JSON.parse(serialize(sample))).session
+    .observations;
+  assert.equal(entry.gig.queue, 0);
+  assert.equal(entry.gig.reviews, 5);
+  assert.equal(entry.gig.seller.ratingCount, 312);
+  assert.equal(entry.gig.seller.reviews, null);
+  assert.equal(entry.gig.favorites, 624);
+  assert.deepEqual(entry.source.annotationFields, [
+    "tags",
+    "favorites",
+    "country",
+    "sellerRatings",
+  ]);
+  const next = enrichCards(previewBatch(batch(a), url, at).observations, [
+    sample,
+  ])[0];
+  assert.equal(next.gig.seller.ratingCount, 312);
+  assert.ok(
+    next.inherited.sellerRatings.source.annotationFields.includes(
+      "sellerRatings",
+    ),
+  );
+});

@@ -69,6 +69,7 @@ chrome.runtime.onMessage.addListener((message, sender, reply) => {
         const fields = latest.get(path) ?? {};
         for (const [key, value] of Object.entries({
           tags: gig.tags,
+          sellerRatings: gig.seller.ratingCount,
           country: gig.seller.country,
           queue: gig.queue,
           sellerQueue: gig.seller.queue,
@@ -88,7 +89,9 @@ chrome.runtime.onMessage.addListener((message, sender, reply) => {
           fields[key] = {
             value,
             time,
-            provider: provider ?? source.kind,
+            provider: source.annotationFields?.includes(key)
+              ? "annotation"
+              : (provider ?? source.kind),
             confidence: source.confidence ?? "unknown",
             date: source.observedAt?.slice(0, 10) ?? "undated",
           };

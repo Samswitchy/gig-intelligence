@@ -28,6 +28,9 @@ export function badges(
       ? null
       : "Favorites " + g.favorites,
     !hidden.includes("ratings") && stars(g),
+    !hidden.includes("ratings") && g.seller.ratingCount != null
+      ? g.seller.ratingCount + " seller ratings"
+      : null,
     !hidden.includes("ratings") && reviews(g),
     !hidden.includes("price") && g.startingPrice
       ? g.startingPrice.label
@@ -52,6 +55,9 @@ export function badges(
   const label = [
     "GI",
     source.kind,
+    ...(source.annotationFields?.length
+      ? ["Visible annotations · " + source.annotationFields.join(", ")]
+      : []),
     provider,
     source.observedAt ?? "Observation time unknown",
     ...Object.entries(inherited ?? {})

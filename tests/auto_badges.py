@@ -46,6 +46,24 @@ with sync_playwright() as pw:
     page.wait_for_function("window.injected==='auto.js'")
     for _ in range(2):
         page.add_script_tag(path=str(root/"auto.js"))
+    page.wait_for_function("chips().length===1")
+    assert "★" not in page.evaluate("chips()[0]")
+    page.evaluate("""()=>{
+      const card=document.querySelectorAll('article')[1]
+      card.insertAdjacentHTML("beforeend",'<div class="terms"><span>mobile app</span><span>flutter</span><span hidden>ignore</span></div><div class="notes"><span title="5">🚚 5</span><span title="2033">❤️ 2.0k</span><span title="312">🌟 312</span><img width="24" height="16" title="IN"></div>')
+    }""")
+    page.wait_for_timeout(300)
+    assert len(page.evaluate("chips()"))==1
+    page.evaluate("listeners.forEach(f=>f({readAnnotations:{newValue:true}}))")
+    page.wait_for_function("chips().length===2")
+    note=page.evaluate("chips()[1]")
+    assert all(t in note for t in ["#mobile app","#flutter","In queue 5","2033 favorites","312 seller ratings","India","Visible annotation"]), note
+    assert not any(t in note for t in ["Level 2","Example Studio","From $30","31 reviews","ignore","★"])
+    page.evaluate("document.querySelector('.notes span:nth-child(2)').title='1200'")
+    page.wait_for_function("!chips()[1].includes('favorites')")
+    page.evaluate("listeners.forEach(f=>f({readAnnotations:{newValue:false}}))")
+    page.wait_for_function("chips().length===1")
+    page.evaluate("document.querySelector('.notes').remove();document.querySelector('.terms').remove();listeners.forEach(f=>f({repeatBasics:{newValue:true}}))")
     page.wait_for_function("chips().length===2")
     first, second = page.evaluate("chips()")
     assert "logo · 1" in page.locator("details").text_content()

@@ -10,6 +10,7 @@ export const seller = z.strictObject({
   id: label.nullable(),
   country: label.nullable(),
   reviews: count.optional(),
+  ratingCount: count.optional(),
   queue: count.optional(),
   status: z.enum(["Online", "Offline"]).nullable().optional(),
   level: label.nullable(),
@@ -53,6 +54,10 @@ export const listing = z
     );
   });
 const evidenceSource = source.extend({
+  annotationFields: z
+    .array(z.enum(["tags", "queue", "favorites", "sellerRatings", "country"]))
+    .max(5)
+    .optional(),
   kind: z.enum(["observed", "imported"]),
   recordedAt: z.iso.datetime(),
   pageUrl: z
@@ -74,6 +79,7 @@ export const snapshot = z.strictObject({
         "favorites",
         "sellerQueue",
         "sellerReviews",
+        "sellerRatings",
         "listingReviews",
       ]),
       z.strictObject({
