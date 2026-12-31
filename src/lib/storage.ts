@@ -111,3 +111,23 @@ export function watchAutoBadges(change: (enabled: boolean) => void) {
     local.onChanged.removeListener(listener);
   };
 }
+
+export async function setSavedOverlay(enabled: boolean) {
+  if (!local) throw Error("Extension required");
+  await local.set({ savedOverlay: enabled });
+}
+export function watchSavedOverlay(change: (enabled: boolean) => void) {
+  if (!local) return;
+  let alive = true;
+  const listener = (updates: Record<string, chrome.storage.StorageChange>) => {
+    if (updates.savedOverlay) change(updates.savedOverlay.newValue === true);
+  };
+  local.onChanged.addListener(listener);
+  void local.get("savedOverlay").then((v) => {
+    if (alive) change(v.savedOverlay === true);
+  });
+  return () => {
+    alive = false;
+    local.onChanged.removeListener(listener);
+  };
+}
